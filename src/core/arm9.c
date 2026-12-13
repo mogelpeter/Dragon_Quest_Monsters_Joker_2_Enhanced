@@ -120,6 +120,7 @@ static void io_write(uint32_t a, uint32_t v, int size) {
 }
 
 uint32_t a9_rd32(uint32_t a) {
+    a &= ~3u;                                                    /* as the hardware does; also keeps the access inside its block */
     uint8_t *p = mem_ptr(a);
     if (p) { uint32_t v; memcpy(&v, p, 4); return v; }
     if (a == 0x04100000u) return ipc_fifo_recv(0);
@@ -128,6 +129,7 @@ uint32_t a9_rd32(uint32_t a) {
     unmapped("rd32", a, 0); return 0;
 }
 uint32_t a9_rd16(uint32_t a) {
+    a &= ~1u;                                                    /* as the hardware does; also keeps the access inside its block */
     uint8_t *p = mem_ptr(a);
     if (p) { uint16_t v; memcpy(&v, p, 2); return v; }
     if ((a >> 24) == 4) return io_read(a, 2);
@@ -140,12 +142,14 @@ uint32_t a9_rd8(uint32_t a) {
     unmapped("rd8", a, 0); return 0;
 }
 void a9_wr32(uint32_t a, uint32_t v) {
+    a &= ~3u;                                                    /* as the hardware does; also keeps the access inside its block */
     uint8_t *p = mem_ptr(a);
     if (p) { memcpy(p, &v, 4); return; }
     if ((a >> 24) == 4) { io_write(a, v, 4); return; }
     unmapped("wr32", a, v);
 }
 void a9_wr16(uint32_t a, uint32_t v) {
+    a &= ~1u;                                                    /* as the hardware does; also keeps the access inside its block */
     uint8_t *p = mem_ptr(a);
     if (p) { uint16_t h = (uint16_t)v; memcpy(p, &h, 2); return; }
     if ((a >> 24) == 4) { io_write(a, v & 0xFFFF, 2); return; }

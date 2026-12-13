@@ -322,7 +322,7 @@ static void clip_plane(Clip *c, int axis_z, int sign) {          /* keep points 
     for (int i = 0; i < c->n; i++) {
         const Vtx *a = &c->v[i], *b = &c->v[(i + 1) % c->n];
         double da = axis_z == 2 ? a->w - 1e-4 : a->w + sign * a->z, db = axis_z == 2 ? b->w - 1e-4 : b->w + sign * b->z;
-        if (da >= 0) o.v[o.n++] = *a;
+        if (da >= 0 && o.n < 10) o.v[o.n++] = *a;
         if ((da >= 0) != (db >= 0) && o.n < 10) {
             double t = da / (da - db); Vtx n; const double *pa = &a->x, *pb = &b->x; double *pn = &n.x;
             for (int k = 0; k < 9; k++) pn[k] = pa[k] + (pb[k] - pa[k]) * t;
