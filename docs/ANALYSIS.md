@@ -51,6 +51,8 @@ Differences between the CPUs that matter: `LDR` / `LDM` / `POP` into `pc` switch
 
 Thumb `switch` statements (133 of them, in ARM9 and overlay 4) are `cmp` / `bhi` / `add r, r` / `add r, pc` / `ldrh` / `lsl` / `asr` / `add pc, r` followed by a table of halfword offsets.
 
+The SDK wraps BIOS calls as `swi n; bx lr` (41 Thumb wrappers in ARM9 and ARM7): the lifted `SWI` leaves the caller's `lr` alone.
+
 Instructions lifted at the moment (includes data taken for code):
 
 | Module | ARM | Thumb |

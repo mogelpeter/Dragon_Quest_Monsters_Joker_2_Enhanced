@@ -65,7 +65,7 @@ impl B {
     fn stay(&self, v: &str) -> String { if self.thumb { format!("({v}) | 1u") } else { format!("({v}) & ~3u") } }
     /// next pc after a load into pc: the ARM9 takes the state from bit 0
     fn loaded(&self, v: &str) -> String { if self.v4 { self.stay(v) } else { v.to_string() } }
-    fn undefined(&mut self, addr: u32, w: u32) { self.bad = true; self.ends = true; self.l(format!("rt_undefined(c, 0x{addr:08X}u, 0x{w:08X}u);")); }
+    fn undefined(&mut self, addr: u32, w: u32) { self.bad = true; self.ends = true; self.l(format!("return rt_undefined(c, 0x{addr:08X}u, 0x{w:08X}u);")); }
 }
 
 /// Barrel shifter with an immediate shift amount. Returns (value expr, carry expr or None=unchanged).
@@ -174,6 +174,7 @@ pub fn lift_thumb(addr: u32, h: u16, h2: u16, v4: bool) -> Lifted {
                 3 => {
                     if h & 0x80 == 0 {
                         b.l(format!("return {};", val(m)));
+                        if m == 15 { b.targets.push(pc & !3); }                        // `bx pc`: veneer into the ARM code behind it
                     } else if !v4 {
                         b.l(format!("{{ uint32_t t = {}; R[14] = 0x{:08X}u; return t; }}", val(m), next | 1));
                         b.next_leader = true;
@@ -230,7 +231,7 @@ pub fn lift_thumb(addr: u32, h: u16, h2: u16, v4: bool) -> Lifted {
         26 | 27 => {
             let cc = (h >> 8) & 15;
             match cc {
-                15 => b.l(format!("R[14] = 0x{:08X}u; rt_swi(c, 0x{:06X}u);", next | 1, imm8 << 16)),
+                15 => b.l(format!("rt_swi(c, 0x{:06X}u);", imm8 << 16)),
                 14 => b.undefined(addr, h),
                 _ => {
                     let t = pc.wrapping_add(((imm8 as u8 as i8 as i32) * 2) as u32);
@@ -305,7 +306,7 @@ fn lift_body(b: &mut B, addr: u32, w: u32) {
         0b110 => { b.undefined(addr, w); }
         0b111 => {
             if w & (1 << 24) != 0 {
-                b.l(format!("R[14] = 0x{next:08X}u; rt_swi(c, 0x{:06X}u);", w & 0xFFFFFF));
+                b.l(format!("rt_swi(c, 0x{:06X}u);", w & 0xFFFFFF));
             } else if w & 0x10 != 0 {
                 let cp = (w >> 8) & 15;
                 let rd = (w >> 12) & 15;
