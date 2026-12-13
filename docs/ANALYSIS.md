@@ -61,6 +61,12 @@ Instructions lifted at the moment (includes data taken for code):
 | overlays 0-5 | 201497 | 67568 |
 | ARM7 | 37589 | 1299 |
 
+## Code that changes itself
+
+Overlay 2 holds functions that are stored scrambled in the ROM. While the game runs they are decrypted in place, called and encrypted again (the usual shape of a DS copy protection). Static translation cannot follow that, so overlay 2 is not lifted: the runtime's interpreter executes whatever is in memory, unchanged, like an emulator does. Nothing is decrypted ahead of time and no check is removed.
+
+The same interpreter runs any instruction the lifter did not find.
+
 ## File system
 
 3851 files, 3850 in the root directory and one under `dwc/` (Nintendo Wi-Fi Connection). Most common types: `.a` (1560), `.e` (531), `.m` (429), `.md` (237), `.pos`, `.scrn`, `.ca`, `.nsbmd` / `.nsbtx` (Nitro 3D models and textures). Sound is in `sound_data.sdat`, battle and synthesis tables are `*Tbl.bin`. The formats of the game's own types are not decoded yet.

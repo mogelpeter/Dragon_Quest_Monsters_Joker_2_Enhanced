@@ -1,5 +1,6 @@
 //! armlift: lifts the DS programs to C, one function per basic block.
-//! usage: armlift arm9|arm7 <extracted dir> <outdir>          generate C (arm9: the program and every overlay)
+//! usage: armlift arm9|arm7 <extracted dir> <outdir> [seeds]  generate C (arm9: the program and every overlay)
+//!        armlift cc <objdir> <clang flags and .c files>       compile them with clang, several at a time
 //!        armlift --one <hex> <hexaddr> [thumb] [arm7]        print the C for one instruction (Thumb pair: second half in the high 16 bits)
 //!
 //! Code is found by following control flow from the entry point, function prologues, pointers and jump tables, in ARM and Thumb
@@ -8,6 +9,8 @@ mod lift;
 use std::{collections::{BTreeMap, BTreeSet}, fmt::Write as _, fs, path::Path, process::exit};
 
 const BLOCKS_PER_FILE: usize = 1500;
+/// ARM9 overlays that are not lifted: their code is changed while the game runs (decrypted in place), so the runtime interprets it.
+const INTERPRETED: &[i32] = &[2];
 
 fn die(what: &str) -> ! { eprintln!("{what}"); exit(1) }
 fn read(p: &Path) -> Vec<u8> { fs::read(p).unwrap_or_else(|e| die(&format!("{}: {e}", p.display()))) }
@@ -52,19 +55,19 @@ impl Module {
         else { lift::lift(a, self.word(a).unwrap(), self.v4) }
     }
 
-    /// Does a pointer to `k` look like it points at a function?
-    fn plausible(&self, k @ (thumb, a): Key) -> bool {
-        if !self.valid(k) || self.decode(k).bad { return false; }
-        if thumb {
-            let h = self.half(a).unwrap();
-            let after_end = self.half(a.wrapping_sub(2)).is_some_and(|p| p == 0x4770 || p & 0xFF00 == 0xBD00 || p & 0xF800 == 0xE000);
-            h & 0xFE00 == 0xB400 || h == 0x4770 || h & 0xF800 == 0x4800 || (after_end && h != 0)
-        } else {
-            let w = self.word(a).unwrap();
-            let starts = w & 0xFFFF_0000 == 0xE92D_0000 || w == 0xE12F_FF1E || w & 0xFFFF_0000 == 0xE59F_0000 || w & 0xFFFF_F000 == 0xE24D_D000;
-            let after_end = a >= 4 && self.valid((false, a - 4)) && self.decode((false, a - 4)).ends;
-            starts || (after_end && w != 0 && w >> 28 == 0xE)
+    /// Does a pointer to `k` look like it points at code? Yes if it can be decoded from there up to an unconditional jump without meeting
+    /// an unknown instruction or an empty word. (Functions can start with any instruction, so no prologue pattern is asked for.)
+    fn plausible(&self, (thumb, mut a): Key) -> bool {
+        for _ in 0..512 {
+            if !self.valid((thumb, a)) { return false; }
+            let empty = if thumb { self.half(a) == Some(0) && self.half(a + 2) == Some(0) } else { self.word(a) == Some(0) };
+            if empty { return false; }
+            let l = self.decode((thumb, a));
+            if l.bad { return false; }
+            if l.ends { return true; }
+            a += l.len;
         }
+        false
     }
 
     /// Entries of the jump table behind `add<cc> pc, pc, rX, lsl #2` (ARM) or `add pc, rX` (Thumb).
@@ -199,6 +202,7 @@ fn modules(cpu: &str, dir: &Path) -> Vec<Module> {
             let num = |s: &str| u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or_else(|_| die("overlay/table.txt: bad number"));
             if f.len() != 6 { die("overlay/table.txt: bad line"); }
             let id: i32 = f[0].parse().unwrap_or_else(|_| die("overlay/table.txt: bad id"));
+            if INTERPRETED.contains(&id) { continue; }
             let (ram, s0, s1) = (num(f[1]), num(f[4]), num(f[5]));
             let data = read(&dir.join(format!("overlay/ov9_{id}.bin")));
             let mut o = Module::new(&format!("ov{id}"), id, vec![Region { base: ram, data }], false);
@@ -307,8 +311,51 @@ fn emit(cpu: &str, mods: &[Module], out: &Path) {
     fs::write(out.join("blocks.h"), decls).unwrap();
 }
 
+/// Entry points a run missed: lines "arm9|arm7 <overlay or -1> <hex address> a|t", as the runtime prints them after MISS.
+fn seeds(mods: &mut [Module], cpu: &str, path: &Path) {
+    let Ok(text) = fs::read_to_string(path) else { return };
+    for line in text.lines().filter(|l| !l.starts_with('#') && !l.trim().is_empty()) {
+        let f: Vec<&str> = line.split_whitespace().collect();
+        if f.len() != 4 || f[0] != cpu { if f.len() != 4 { die(&format!("seeds: bad line {line:?}")); } continue; }
+        let overlay: i32 = f[1].parse().unwrap_or_else(|_| die(&format!("seeds: bad overlay in {line:?}")));
+        let at = u32::from_str_radix(f[2], 16).unwrap_or_else(|_| die(&format!("seeds: bad address in {line:?}")));
+        let found = mods.iter_mut().find(|m| m.overlay == overlay).map(|m| m.add((f[3] == "t", at)) || m.leaders.contains(&(f[3] == "t", at)));
+        if found != Some(true) { eprintln!("seeds: {line:?} is outside the program"); }
+    }
+}
+
+/// clang over many files with one process per core.
+fn cc(objdir: &Path, args: &[String]) {
+    let (files, flags): (Vec<&String>, Vec<&String>) = args.iter().partition(|a| a.ends_with(".c"));
+    fs::create_dir_all(objdir).unwrap();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let failed = std::sync::atomic::AtomicBool::new(false);
+    std::thread::scope(|s| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
+            s.spawn(|| loop {
+                let Some(file) = files.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) else { break };
+                let obj = objdir.join(Path::new(file).file_stem().unwrap()).with_extension("o");
+                let ok = std::process::Command::new("clang").args(&flags).arg("-c").arg(file).arg("-o").arg(obj).status().is_ok_and(|s| s.success());
+                if !ok { failed.store(true, std::sync::atomic::Ordering::Relaxed); }
+            });
+        }
+    });
+    if failed.into_inner() { die("compiling failed"); }
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().collect();
+    if a.len() >= 3 && a[1] == "cc" {
+        // cmd.exe does not expand wildcards: "<dir>/*.c" is expanded here
+        let mut args = vec![];
+        for x in &a[3..] {
+            if let Some(dir) = x.strip_suffix("*.c") {
+                args.extend(fs::read_dir(dir).unwrap_or_else(|e| die(&format!("{dir}: {e}"))).flatten().map(|f| f.path().to_string_lossy().into_owned()).filter(|f| f.ends_with(".c")));
+            } else { args.push(x.clone()); }
+        }
+        cc(Path::new(&a[2]), &args);
+        return;
+    }
     let hex = |s: &String| u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or_else(|_| die("not a hex number"));
     if a.len() >= 4 && a[1] == "--one" {
         let (w, addr) = (hex(&a[2]), hex(&a[3]));
@@ -318,12 +365,13 @@ fn main() {
         println!("/* len={} ends={} bad={} targets={:x?} */", l.len, l.ends, l.bad, l.targets);
         return;
     }
-    if a.len() != 4 || !matches!(a[1].as_str(), "arm9" | "arm7") {
+    if !(4..=5).contains(&a.len()) || !matches!(a[1].as_str(), "arm9" | "arm7") {
         eprintln!("usage: armlift arm9|arm7 <extracted dir> <outdir>\n       armlift --one <hex> <hexaddr> [thumb] [arm7]");
         exit(2);
     }
     let (cpu, dir, out) = (a[1].as_str(), Path::new(&a[2]), Path::new(&a[3]));
     let mut mods = modules(cpu, dir);
+    if let Some(p) = a.get(4) { seeds(&mut mods, cpu, Path::new(p)); }
     discover(&mut mods);
     fs::create_dir_all(out).unwrap();
     // generated files of an earlier run would be compiled too
