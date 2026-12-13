@@ -65,6 +65,8 @@ Instructions lifted at the moment (includes data taken for code):
 
 Overlay 2 holds functions that are stored scrambled in the ROM. While the game runs they are decrypted in place, called and encrypted again (the usual shape of a DS copy protection). Static translation cannot follow that, so overlay 2 is not lifted: the runtime's interpreter executes whatever is in memory, unchanged, like an emulator does. Nothing is decrypted ahead of time and no check is removed.
 
+What the check asks the hardware, seen while running: it runs once shortly after the start, reads the card below 0x8000 (a real card redirects such reads) and takes checksums of the answers. The runtime redirects them the same way, and the check ends in its passing branch; with the redirect switched off it ends in the failing one, without any visible effect in the first scenes. It wrote outside its own area only to the stack. So the fix for trouble from this check is accurate hardware, never a change to the game. Whether the game loads this overlay again later is not known.
+
 The same interpreter runs any instruction the lifter did not find.
 
 ## File system

@@ -29,7 +29,7 @@ Last updated: 2026-12-13
 ## Not verified yet
 
 - The USA release.
-- Anything after the first intro scenes.
+- Anything after the first intro scenes. The game's card check at the start passes; a later repeat of it, if there is one, has not been seen.
 - Saving: a new game writes to the save chip, but no saved game has been made and loaded again.
 - The window: there is none yet, the runtime was run headless.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
