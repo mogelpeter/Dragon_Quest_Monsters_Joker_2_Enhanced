@@ -1,0 +1,52 @@
+# Analysis
+
+Findings about the game binary. Europe release, game code `CJRP`, header version 0, 128 MiB. Nothing of the game itself is in this repository.
+
+## Programs
+
+| Part | RAM address | Size | Notes |
+|---|---|---|---|
+| ARM9 | `0x02000000`, entry `0x02000800` | `0x89F40` stored, `0xD5878` unpacked | BLZ-compressed, Nitro SDK `0x04027539` |
+| ARM9 autoload ITCM | `0x01FF8000` | `0x7780` + bss `0x240` | at offset `0xCE080` of the unpacked ARM9 |
+| ARM9 autoload | `0x027E0000` | `0x60` + bss `0x20` | at offset `0xD5800` |
+| ARM7 | `0x02380000`, entry `0x02380000` | `0x27130` | stored as is |
+
+## Overlays
+
+All six ARM9 overlays are BLZ-compressed and load at the same address, `0x021C5DC0`, so exactly one of them can be in memory at a time.
+
+| ID | Size | BSS | Static initialisers |
+|---|---|---|---|
+| 0 | `0x5D680` | `0x187C0` | `0x0222162C` - `0x02221630` |
+| 1 | `0x4CF00` | `0x1AAC0` | `0x02211160` - `0x02211164` |
+| 2 | `0x1CA0` | `0x20` | `0x021C7A48` - `0x021C7A60` |
+| 3 | `0xD0C0` | `0x5540` | `0x021D28BC` - `0x021D28CC` |
+| 4 | `0x3B320` | `0x6A80` | `0x021FF560` - `0x021FF564` |
+| 5 | `0x35A0` | `0x960` | `0x021C8B3C` - `0x021C8B40` |
+
+Consequence for the recompiler: code is lifted per overlay, and the dispatcher picks a block in the overlay range by the program counter **and** the overlay that is currently loaded.
+
+## ARM and Thumb
+
+Rough count of function prologues (`push {..., lr}`) by bit pattern. Data that happens to match is counted too, so these are indications, not function counts.
+
+| Part | ARM | Thumb | `blx` immediate (ARM to Thumb) |
+|---|---|---|---|
+| ARM9 | 2914 | 1373 | 951 |
+| overlay 0 | 1577 | 92 | 1 |
+| overlay 1 | 1510 | 103 | 0 |
+| overlay 4 | 936 | 932 | 483 |
+| overlays 2, 3, 5 | 235 | 8 | 5 |
+| ARM7 | 623 | 12 | 2 |
+
+Thumb is a large part of ARM9 and overlay 4, so the recompiler needs to translate Thumb code, not only ARM.
+
+## File system
+
+3851 files, 3850 in the root directory and one under `dwc/` (Nintendo Wi-Fi Connection). Most common types: `.a` (1560), `.e` (531), `.m` (429), `.md` (237), `.pos`, `.scrn`, `.ca`, `.nsbmd` / `.nsbtx` (Nitro 3D models and textures). Sound is in `sound_data.sdat`, battle and synthesis tables are `*Tbl.bin`. The formats of the game's own types are not decoded yet.
+
+## Open questions
+
+- Save chip type and size.
+- How the game loads overlays (needed for the dispatcher hook).
+- Which Thumb regions are Nintendo SDK libraries (Wi-Fi code in particular).

@@ -1,2 +1,33 @@
-# Dragon_Quest_Monsters_Joker_2_Enhanced
+<div align="center">
 
+# Dragon Quest Monsters: Joker 2 Enhanced
+
+**The Nintendo DS game as a native program for your PC, built from your own cartridge dump.**
+
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-718096?style=flat-square)](LICENSE)
+[![Status](https://img.shields.io/badge/status-early%20development-b7791f?style=flat-square)](docs/ROADMAP.md)
+[![Written in](https://img.shields.io/badge/written%20in-Rust%20%2B%20C-b7791f?style=flat-square)](#how-it-works)
+
+[Status](#status) &nbsp;|&nbsp; [How it works](#how-it-works) &nbsp;|&nbsp; [Analysis](docs/ANALYSIS.md) &nbsp;|&nbsp; [Roadmap](docs/ROADMAP.md)
+
+</div>
+
+---
+
+A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP`): the goal is to translate the game's own ARM code to C, compile it for your PC and put a modern window around it.
+
+## Status
+
+**Nothing is playable yet.** So far the ROM can be read and its programs unpacked. See the [roadmap](docs/ROADMAP.md).
+
+## How it works
+
+1. `tools/ndsx` reads your `.nds` file locally and writes the unpacked programs and files to `extracted/` (never part of this repository).
+2. A recompiler (not written yet) turns those programs into C.
+3. A runtime (not written yet) provides the DS hardware they expect.
+
+```
+cargo run --release -p ndsx -- "path/to/your game.nds"
+```
+
+The ROM and everything made from it are never part of this repository. You need a dump of **your own** cartridge.
