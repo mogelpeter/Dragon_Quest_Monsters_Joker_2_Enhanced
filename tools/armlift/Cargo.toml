@@ -1,0 +1,8 @@
+[package]
+name = "armlift"
+version = "0.1.0"
+edition = "2021"
+description = "Static ARMv5TE / ARMv4T (ARM and Thumb) to C lifter for the NDS programs and overlays"
+license = "GPL-3.0-or-later"
+
+[dependencies]

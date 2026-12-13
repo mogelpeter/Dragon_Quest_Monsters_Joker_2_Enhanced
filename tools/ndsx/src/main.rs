@@ -63,7 +63,7 @@ fn arm9(packed: &[u8], load: u32) -> Vec<u8> {
         if n > a.len() || n <= mp + 0x18 { die("ARM9: compressed end outside the program"); }
         let tail = a.split_off(n);
         blz(&mut a).unwrap_or_else(|e| die(&format!("ARM9: decompression failed: {e}")));
-        if a.len() == n { a.extend(tail); }
+        a.extend(tail);
         a[mp + 0x14..mp + 0x18].fill(0);
         println!("ARM9 decompressed {n:#x} -> {:#x}", a.len());
     }

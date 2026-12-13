@@ -43,6 +43,22 @@ Rough count of function prologues (`push {..., lr}`) by bit pattern. Data that h
 
 Thumb is a large part of ARM9 and overlay 4, so the recompiler needs to translate Thumb code, not only ARM.
 
+## Recompiler
+
+One C function per basic block, returning the next address (bit 0 set = Thumb). ARM and Thumb blocks have separate tables, so code that is found in the wrong state is never reached. Overlays are separate modules with their own tables.
+
+Differences between the CPUs that matter: `LDR` / `LDM` / `POP` into `pc` switch between ARM and Thumb on the ARM9 (ARMv5TE) but not on the ARM7 (ARMv4T); `BLX` exists only on the ARM9. `MOV pc` / `ADD pc` never switch.
+
+Thumb `switch` statements (133 of them, in ARM9 and overlay 4) are `cmp` / `bhi` / `add r, r` / `add r, pc` / `ldrh` / `lsl` / `asr` / `add pc, r` followed by a table of halfword offsets.
+
+Instructions lifted at the moment (includes data taken for code):
+
+| Module | ARM | Thumb |
+|---|---|---|
+| ARM9 | 147920 | 107811 |
+| overlays 0-5 | 201497 | 67568 |
+| ARM7 | 37589 | 1299 |
+
 ## File system
 
 3851 files, 3850 in the root directory and one under `dwc/` (Nintendo Wi-Fi Connection). Most common types: `.a` (1560), `.e` (531), `.m` (429), `.md` (237), `.pos`, `.scrn`, `.ca`, `.nsbmd` / `.nsbtx` (Nitro 3D models and textures). Sound is in `sound_data.sdat`, battle and synthesis tables are `*Tbl.bin`. The formats of the game's own types are not decoded yet.
@@ -52,3 +68,4 @@ Thumb is a large part of ARM9 and overlay 4, so the recompiler needs to translat
 - Save chip type and size.
 - How the game loads overlays (needed for the dispatcher hook).
 - Which Thumb regions are Nintendo SDK libraries (Wi-Fi code in particular).
+- How much of the program is found by the lifter.

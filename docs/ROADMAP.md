@@ -9,8 +9,8 @@ Last updated: 2026-12-13
 | # | Step | State |
 |---|---|---|
 | 1 | ROM extractor and first analysis | Done |
-| 2 | Recompiler: ARM and Thumb to C, ARM9 + ARM7 | Open |
-| 3 | Overlays: lift each one, dispatch by loaded overlay | Open |
+| 2 | Recompiler: ARM and Thumb to C, ARM9 + ARM7 | Done |
+| 3 | Overlays: lift each one, dispatch by loaded overlay | Lifted; dispatch open |
 | 4 | Runtime: CPUs, memory, IO, card, save | Open |
 | 5 | Picture: 2D engines, 3D engine | Open |
 | 6 | Sound | Open |
@@ -22,8 +22,11 @@ Last updated: 2026-12-13
 ## Done
 
 1. `tools/ndsx` reads a ROM, unpacks the compressed ARM9 and all six overlays, and extracts the file system. Findings in [ANALYSIS.md](ANALYSIS.md).
+2. `tools/armlift` translates ARM9, all six overlays and ARM7 (ARM and Thumb state) to C; `scripts/build.bat` compiles the result. The instruction translation was compared with an emulator on random instructions and states, for both CPUs, without differences.
 
 ## Not verified yet
 
 - The USA release.
-- Whether the unpacked programs run: only their sizes match what the ROM's tables say.
+- Whether the programs run: there is no runtime yet.
+- Whether the lifter finds all code. What it misses shows up only when the game runs, so the runtime needs a fallback that reports it.
+- Coprocessor, `SWI` and status register instructions (not part of the comparison).

@@ -18,16 +18,19 @@ A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP`): the 
 
 ## Status
 
-**Nothing is playable yet.** So far the ROM can be read and its programs unpacked. See the [roadmap](docs/ROADMAP.md).
+**Nothing is playable yet.** So far the ROM can be read and its programs translated to C, which compiles but does not run yet. See the [roadmap](docs/ROADMAP.md).
 
 ## How it works
 
 1. `tools/ndsx` reads your `.nds` file locally and writes the unpacked programs and files to `extracted/` (never part of this repository).
-2. A recompiler (not written yet) turns those programs into C.
+2. `tools/armlift` turns those programs (ARM and Thumb code, ARM9, ARM7 and the overlays) into C; `scripts\build.bat` compiles it.
 3. A runtime (not written yet) provides the DS hardware they expect.
 
 ```
 cargo run --release -p ndsx -- "path/to/your game.nds"
+scripts\build.bat
 ```
+
+Needs Rust and LLVM clang.
 
 The ROM and everything made from it are never part of this repository. You need a dump of **your own** cartridge.
