@@ -18,7 +18,7 @@ A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP`): the 
 
 ## Status
 
-**Nothing is playable yet.** The translated game boots to its title menu in a headless test build; there is no window yet. See the [roadmap](docs/ROADMAP.md).
+**Nothing is playable yet.** In a headless test build the translated game boots, starts a new game and plays into the intro; there is no window yet. See the [roadmap](docs/ROADMAP.md).
 
 ## How it works
 

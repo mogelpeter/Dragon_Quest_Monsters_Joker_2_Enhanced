@@ -11,8 +11,8 @@ Last updated: 2026-12-13
 | 1 | ROM extractor and first analysis | Done |
 | 2 | Recompiler: ARM and Thumb to C, ARM9 + ARM7 | Done |
 | 3 | Overlays: lift each one, dispatch by loaded overlay | Done |
-| 4 | Runtime: CPUs, memory, IO, card, save | Boots to the title menu; saving not verified |
-| 5 | Picture: 2D engines, 3D engine | Title screen correct; the rest not checked |
+| 4 | Runtime: CPUs, memory, IO, card, save | New game into the intro; saving not verified |
+| 5 | Picture: 2D engines, 3D engine | Title, name entry, intro scenes; the rest not checked |
 | 6 | Sound | Mixer in place, not heard yet |
 | 7 | Window, input, menu | Open |
 | 8 | Installer for your own ROM | Open |
@@ -24,12 +24,12 @@ Last updated: 2026-12-13
 1. `tools/ndsx` reads a ROM, unpacks the compressed ARM9 and all six overlays, and extracts the file system. Findings in [ANALYSIS.md](ANALYSIS.md).
 2. `tools/armlift` translates ARM9, all six overlays and ARM7 (ARM and Thumb state) to C; `scripts/build.bat` compiles the result. The instruction translation was compared with an emulator on random instructions and states, for both CPUs, without differences.
 3. Overlays: the dispatcher picks the blocks of the overlay that is in memory.
-4. Runtime (`src/core`): both CPUs with interrupts, timers, DMA, IPC, game card, 2D and 3D engines, and an interpreter for code without a lifted block. The game boots to its title menu, both screens.
+4. Runtime (`src/core`): both CPUs with interrupts, timers, DMA, IPC, game card, 2D and 3D engines, and an interpreter for code without a lifted block. The game boots to its title menu; a new game goes through the name entry into the 3D intro with its dialogue.
 
 ## Not verified yet
 
 - The USA release.
-- Anything after the title menu.
+- Anything after the first intro scenes.
 - Saving: the save chip type of this game is not confirmed.
 - The window: there is none yet, the runtime was run headless.
 - Whether the lifter finds all code. What it misses is interpreted and reported.

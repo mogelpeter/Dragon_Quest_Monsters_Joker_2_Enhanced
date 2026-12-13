@@ -76,6 +76,10 @@ static void math_update(void) {
     uint32_t r32 = (uint32_t)root; memcpy(io9 + 0x2B4, &r32, 4); sc &= ~0x8000u; memcpy(io9 + 0x2B0, &sc, 4);
 }
 
+/* The geometry FIFO interrupt is level-triggered: it stays requested as long as the FIFO is (half) empty, and ours always is (commands run as
+   they are written). Display lists sent with MI_SendGXCommandAsync move one chunk per interrupt. */
+static void gxfifo_irq(void) { if (gx_irq_mode()) irq_raise(0, 1u << 21); }
+
 /* ---- IO ---- */
 static uint32_t io_read(uint32_t a, int size) {
     uint32_t off = a & 0xFFFFFF;
@@ -101,7 +105,7 @@ static void io_write(uint32_t a, uint32_t v, int size) {
     uint32_t off = a & 0xFFFFFF;
     if (off >= sizeof io9) return;
     if (off >= 0x400 && off < 0x600 && size == 4) { if (off < 0x440) gx_write_fifo(v); else gx_write_port(off, v); return; }
-    if (off == 0x600 && size == 4) { gx_write_stat(v); return; }
+    if (off == 0x600 && size == 4) { gx_write_stat(v); gxfifo_irq(); return; }
     if (off == 0x180 && size >= 2) { ipc_sync_write(0, v); return; }
     if (off == 0x184 && size >= 2) { ipc_fifocnt_write(0, v); return; }
     if (off == 0x188 && size == 4) { ipc_fifo_send(0, v); return; }
@@ -110,7 +114,7 @@ static void io_write(uint32_t a, uint32_t v, int size) {
     if (off == 0x204 && size >= 2) { exmemcnt = (uint16_t)v; return; }
     if (off >= 0x100 && off < 0x110 && size >= 2) { timers_write(0, off, v, size); return; }
     if (off == 0x247) { wramcnt = v & 3; return; }
-    if (off == 0x214 && size == 4) { uint32_t f; memcpy(&f, io9 + 0x214, 4); f &= ~v; memcpy(io9 + 0x214, &f, 4); return; }
+    if (off == 0x214 && size == 4) { uint32_t f; memcpy(&f, io9 + 0x214, 4); f &= ~v; memcpy(io9 + 0x214, &f, 4); gxfifo_irq(); return; }
     memcpy(io9 + off, &v, size);
     if (off >= 0xB0 && off < 0xE0) dma_write_hook(0, off, size);
 }
