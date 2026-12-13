@@ -121,7 +121,7 @@ void cpu_fatal(CpuCtx *x, uint32_t pc, const char *why) {
 static struct { uint32_t pc; int8_t cpu, overlay; } miss[64];
 static int nmiss;
 static void note_miss(CpuCtx *x, uint32_t pc) {
-    int ovl = !x->is7 && (pc & ~1u) - 0x02000000u < 0x400000u ? rt_overlay() : -1;
+    int ovl = !x->is7 && rt_in_overlay_area(pc & ~1u) ? rt_overlay() : -1;   /* the program itself is -1 whatever is loaded */
     if (ovl == 2) return;                                        /* never lifted: it decrypts its own code while running */
     for (int i = 0; i < nmiss; i++) if (miss[i].pc == pc && miss[i].cpu == x->is7) return;
     if (nmiss < 64) { miss[nmiss].pc = pc; miss[nmiss].cpu = (int8_t)x->is7; miss[nmiss].overlay = (int8_t)ovl; nmiss++; }

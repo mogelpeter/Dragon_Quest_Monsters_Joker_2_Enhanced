@@ -227,12 +227,15 @@ uint32_t rt_undefined(Cpu *c, uint32_t addr, uint32_t word) { (void)c; fprintf(s
 /* ---- overlays: all load at the same address, so the one in memory is told apart by its first bytes (code, which the game never changes) ---- */
 #define OVL_SIG 64
 static uint8_t ovl_sig[16][OVL_SIG]; static uint32_t ovl_off[16]; static int novl, ovl_cur = -1;
+static uint32_t ovl_lo = 0xFFFFFFFF, ovl_hi;                     /* the address range overlays occupy (code, data and bss) */
+int rt_in_overlay_area(uint32_t a) { return a >= ovl_lo && a < ovl_hi; }
 static void overlays_load(const char *dir) {
     char path[600]; snprintf(path, sizeof path, "%s/overlay/table.txt", dir);
     FILE *t = fopen(path, "r"); if (!t) { fprintf(stderr, "cannot open %s\n", path); exit(2); }
     char line[200];
     while (fgets(line, sizeof line, t) && novl < 16) {
-        int id; unsigned at; if (line[0] == '#' || sscanf(line, "%d %x", &id, &at) != 2 || id != novl) continue;
+        int id; unsigned at, size, bss; if (line[0] == '#' || sscanf(line, "%d %x %x %x", &id, &at, &size, &bss) != 4 || id != novl) continue;
+        if (at < ovl_lo) ovl_lo = at; if (at + size + bss > ovl_hi) ovl_hi = at + size + bss;
         snprintf(path, sizeof path, "%s/overlay/ov9_%d.bin", dir, id);
         FILE *f = fopen(path, "rb"); if (!f || fread(ovl_sig[id], 1, OVL_SIG, f) != OVL_SIG) { fprintf(stderr, "cannot read %s\n", path); exit(2); }
         fclose(f); ovl_off[id] = at & 0x3FFFFF;

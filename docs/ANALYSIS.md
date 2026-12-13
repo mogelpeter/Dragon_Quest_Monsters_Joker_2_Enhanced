@@ -73,7 +73,7 @@ The same interpreter runs any instruction the lifter did not find.
 
 ## Open questions
 
-- Save chip type and size.
+- Save chip: the game uses 2-byte addresses and writes 128-byte pages, which fits a 64 KiB EEPROM. Not confirmed by loading a saved game yet.
 - How the game loads overlays (needed for the dispatcher hook).
 - Which Thumb regions are Nintendo SDK libraries (Wi-Fi code in particular).
 - How much of the program is found by the lifter.

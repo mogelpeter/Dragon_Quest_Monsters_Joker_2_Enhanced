@@ -13,7 +13,7 @@ Last updated: 2026-12-13
 | 3 | Overlays: lift each one, dispatch by loaded overlay | Done |
 | 4 | Runtime: CPUs, memory, IO, card, save | New game into the intro; saving not verified |
 | 5 | Picture: 2D engines, 3D engine | Title, name entry, intro scenes; the rest not checked |
-| 6 | Sound | Mixer in place, not heard yet |
+| 6 | Sound | Mixer in place, level checked, not listened to |
 | 7 | Window, input, menu | Open |
 | 8 | Installer for your own ROM | Open |
 | 9 | Play-through check | Open |
@@ -30,7 +30,7 @@ Last updated: 2026-12-13
 
 - The USA release.
 - Anything after the first intro scenes.
-- Saving: the save chip type of this game is not confirmed.
+- Saving: a new game writes to the save chip, but no saved game has been made and loaded again.
 - The window: there is none yet, the runtime was run headless.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).

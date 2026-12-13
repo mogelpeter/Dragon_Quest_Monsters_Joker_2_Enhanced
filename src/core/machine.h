@@ -93,6 +93,7 @@ extern int gx_frames;
 void arm9_init(const char *extracted_dir); void arm7_init(void);
 extern CpuCtx arm9_ctx, arm7_ctx;
 int rt_overlay(void);                    /* the ARM9 overlay that is in memory, -1 = none */
+int rt_in_overlay_area(uint32_t a);      /* is this an address overlays are loaded to */
 void rt_dump_state(void);
 
 /* ---- render.c ---- */

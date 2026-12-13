@@ -244,8 +244,20 @@ void rt_save_flush(void) {
 #endif
     ee_dirty = 0;
 }
+/* DQM_SPILOG=1: each transaction (chip select held) as the bytes sent, to find out which chip the game expects */
+static void spi_log(uint8_t in, int last) {
+    static int on = -1, n; static uint8_t head[8];
+    if (on < 0) on = getenv("DQM_SPILOG") != NULL;
+    if (!on) return;
+    if (n < 8) head[n] = in;
+    n++;
+    if (!last) return;
+    fprintf(stderr, "[spi] %d bytes:", n); for (int i = 0; i < n && i < 8; i++) fprintf(stderr, " %02X", head[i]);
+    fprintf(stderr, "\n"); n = 0;
+}
 static uint8_t ee_byte(uint8_t in, int last) {
     uint8_t out = 0xFF;
+    spi_log(in, last);
     if (ee_step == 0) { ee_cmd = in; ee_step = 1; ee_addr = 0;
         if (in == 0x06) ee_wel = 1; else if (in == 0x04) ee_wel = 0;
         else if (in != 0x05 && in != 0x03 && in != 0x02) { static int n = 20; if (n-- > 0) fprintf(stderr, "[save] unknown chip command %02X\n", in); } }
