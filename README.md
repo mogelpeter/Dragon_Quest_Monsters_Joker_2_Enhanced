@@ -18,19 +18,30 @@ A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP`): the 
 
 ## Status
 
-**Nothing is playable yet.** In a headless test build the translated game boots, starts a new game and plays into the intro; there is no window yet. See the [roadmap](docs/ROADMAP.md).
+**Early development, not ready to play through.** The translated game boots in its own window, and in tests it starts a new game and plays into the intro. Saving has not been verified, and nothing past the first scenes has been checked. See the [roadmap](docs/ROADMAP.md).
 
 ## How it works
 
 1. `tools/ndsx` reads your `.nds` file locally and writes the unpacked programs and files to `extracted/` (never part of this repository).
 2. `tools/armlift` turns those programs (ARM and Thumb code, ARM9, ARM7 and the overlays) into C; `scripts\build.bat` compiles it.
-3. The runtime in `src/core` provides the DS hardware they expect (no window yet).
+3. The runtime in `src/core` provides the DS hardware they expect, `src/app` the window.
 
 ```
 cargo run --release -p ndsx -- "path/to/your game.nds"
 scripts\build.bat
+build\dqm.exe
 ```
 
-Needs Rust and LLVM clang.
+Needs Rust, LLVM clang and, for the window, the SDL3 VC development package (`SDL3_DIR`, or unpacked to `deps\sdl3\SDL3-3.4.22`). Started like this, the program takes the files from `extracted\`, the first ROM in `roms\` and saves to `dqm.sav`.
+
+| DS | Keyboard | Gamepad |
+|---|---|---|
+| D-pad | arrow keys | D-pad, left stick |
+| A / B / X / Y | X / Z / S / A | by position, as on the DS |
+| L / R | Q / W | shoulder buttons |
+| Start / Select | Enter / Backspace | Start / Back |
+| Touch screen | left mouse button | |
+
+P pauses, holding Tab fast-forwards, F11 switches fullscreen.
 
 The ROM and everything made from it are never part of this repository. You need a dump of **your own** cartridge.

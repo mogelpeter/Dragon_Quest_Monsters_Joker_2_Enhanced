@@ -1,5 +1,5 @@
 @echo off
-rem Lifts the programs in %EXTRACTED% (from ndsx) to C and compiles them into %BUILD%. No program to start yet: the window is missing. Needs cargo + clang.
+rem Lifts the programs in %EXTRACTED% (from ndsx) to C and compiles them into %BUILD%. With the SDL3 VC dev package also builds %BUILD%\dqm.exe (SDL3_DIR, contains include\ and lib\x64\). Needs cargo + clang.
 cd /d "%~dp0.."
 if "%EXTRACTED%"=="" set EXTRACTED=extracted
 if "%BUILD%"=="" set BUILD=build
@@ -15,3 +15,11 @@ for %%D in (obj9 obj7 objc) do if exist %BUILD%\%%D del /q %BUILD%\%%D\*.o
 "%L%" cc %BUILD%\obj7 -O1 -w -DCPU7 -I src\core -I %BUILD%\gen7 src\core\arm7.c src\core\interp.c %BUILD%\gen7\*.c || exit /b 1
 "%L%" cc %BUILD%\objc -O2 -w -I src\core src\core\cpu.c src\core\machine.c src\core\render.c src\core\gx.c src\core\audio.c || exit /b 1
 echo objects built in %BUILD%
+if "%SDL3_DIR%"=="" set SDL3_DIR=%R%\deps\sdl3\SDL3-3.4.22
+if not exist "%SDL3_DIR%\include\SDL3\SDL.h" set SDL3_DIR=%USERPROFILE%\source\SDL3\SDL3-3.4.22
+if not exist "%SDL3_DIR%\include\SDL3\SDL.h" ( echo SDL3_DIR not found, skipping dqm.exe & exit /b 0 )
+if not exist %BUILD%\objf mkdir %BUILD%\objf
+clang -O1 -w -c -I src\core -I "%SDL3_DIR%\include" src\app\front.c -o %BUILD%\objf\front.o || exit /b 1
+clang %BUILD%\obj9\*.o %BUILD%\obj7\*.o %BUILD%\objc\*.o %BUILD%\objf\front.o -L "%SDL3_DIR%\lib\x64" -lSDL3 -o %BUILD%\dqm.exe || exit /b 1
+copy /y "%SDL3_DIR%\lib\x64\SDL3.dll" %BUILD%\ >nul
+echo built %BUILD%\dqm.exe

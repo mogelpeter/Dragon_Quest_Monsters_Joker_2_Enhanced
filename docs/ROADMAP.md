@@ -14,7 +14,7 @@ Last updated: 2026-12-13
 | 4 | Runtime: CPUs, memory, IO, card, save | New game into the intro; saving not verified |
 | 5 | Picture: 2D engines, 3D engine | Title, name entry, intro scenes; the rest not checked |
 | 6 | Sound | Mixer in place, level checked, not listened to |
-| 7 | Window, input, menu | Open |
+| 7 | Window, input, menu | Window and input in place, not played by hand yet; menu and settings open |
 | 8 | Installer for your own ROM | Open |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
@@ -31,6 +31,6 @@ Last updated: 2026-12-13
 - The USA release.
 - Anything after the first intro scenes. The game's card check at the start passes; a later repeat of it, if there is one, has not been seen.
 - Saving: a new game writes to the save chip, but no saved game has been made and loaded again.
-- The window: there is none yet, the runtime was run headless.
+- The window on a real screen: controls, sound and frame pacing were only run with dummy devices.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).
