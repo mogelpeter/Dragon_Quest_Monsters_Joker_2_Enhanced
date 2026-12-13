@@ -24,6 +24,8 @@ All six ARM9 overlays are BLZ-compressed and load at the same address, `0x021C5D
 | 4 | `0x3B320` | `0x6A80` | `0x021FF560` - `0x021FF564` |
 | 5 | `0x35A0` | `0x960` | `0x021C8B3C` - `0x021C8B40` |
 
+Overlays 0, 1, 4 and 5 have an empty initialiser table (only the terminating 0); 2 has five initialisers and 3 has three.
+
 Consequence for the recompiler: code is lifted per overlay, and the dispatcher picks a block in the overlay range by the program counter **and** the overlay that is currently loaded.
 
 ## ARM and Thumb
