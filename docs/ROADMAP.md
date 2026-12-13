@@ -29,7 +29,7 @@ Last updated: 2026-12-13
 ## Not verified yet
 
 - The USA release.
-- Anything after the first intro scenes. The game's card check at the start passes; a later repeat of it, if there is one, has not been seen.
+- Anything after the first intro scenes. The game's card check at the start passes; the later story part where others report that a failed check shows (airship) has not been reached, nor has a repeat of the check been seen.
 - Saving: a new game writes to the save chip, but no saved game has been made and loaded again.
 - The window on a real screen: controls, sound and frame pacing were only run with dummy devices.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
