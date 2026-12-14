@@ -145,6 +145,7 @@ void menu_init(SDL_Window *win) {
 
 void menu_show(int on) { if (g_bar) { SetMenu(g_hwnd, on ? g_bar : NULL); if (on) DrawMenuBar(g_hwnd); } }
 void menu_check(int id, int on) { if (g_bar) CheckMenuItem(g_bar, (UINT)id, MF_BYCOMMAND | (on ? MF_CHECKED : MF_UNCHECKED)); }
+void menu_enable(int id, int on) { if (g_bar) EnableMenuItem(g_bar, (UINT)id, MF_BYCOMMAND | (on ? MF_ENABLED : MF_GRAYED)); }
 int menu_poll(void) { if (g_qr == g_qw) return 0; int id = g_queue[g_qr]; g_qr = (g_qr + 1) % QUEUE_N; return id; }
 void menu_open_path(const char *path) { wchar_t w[1024]; ShellExecuteW(NULL, L"open", widen(path, w, 1024), NULL, NULL, SW_SHOWNORMAL); }
 void menu_message(const char *title, const char *text) { wchar_t a[200], b[1600]; MessageBoxW(g_hwnd, widen(text, b, 1600), widen(title, a, 200), MB_OK | MB_ICONINFORMATION); }

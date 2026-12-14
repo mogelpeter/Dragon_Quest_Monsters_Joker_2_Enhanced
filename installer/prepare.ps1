@@ -36,13 +36,13 @@ function Install-WithWinget([string]$Id, [string]$Extra = '') {
     if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) { throw "winget could not install $Id (exit $LASTEXITCODE)." }   # -1978335189: already installed
 }
 
-# only this release was tested; refused before anything is installed or written
+# only these two releases were tested; refused before anything is installed or written
 $Rom = (Resolve-Path -LiteralPath $Rom).ProviderPath
 $head = New-Object byte[] 16
 $hf = [IO.File]::OpenRead($Rom)
 try { [void]$hf.Read($head, 0, 16) } finally { $hf.Close() }
 $code = [Text.Encoding]::ASCII.GetString($head, 12, 4) -replace '[^A-Za-z0-9]', ''
-if ($code -ne 'CJRP') { throw "This ROM has the game code '$code'. Only the European release of Dragon Quest Monsters: Joker 2 (CJRP) is supported." }
+if ($code -ne 'CJRP' -and $code -ne 'CJRE') { throw "This ROM has the game code '$code'. Only the European (CJRP) and USA (CJRE) releases of Dragon Quest Monsters: Joker 2 are supported." }
 
 Write-Output '== Checking the build tools'
 Update-Path

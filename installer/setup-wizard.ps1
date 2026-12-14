@@ -23,7 +23,8 @@ function Test-Rom([string]$Path) {
     $title = ([Text.Encoding]::ASCII.GetString($buf, 0, 12) -replace '[^\x20-\x7E]', '').Trim()
     $code = [Text.Encoding]::ASCII.GetString($buf, 12, 4) -replace '[^A-Za-z0-9]', ''
     if ($code -eq 'CJRP') { return @{ Ok = $true; Warn = $false; Text = "Dragon Quest Monsters: Joker 2 (Europe), game code $code." } }
-    return @{ Ok = $false; Warn = $false; Text = "This is '$title' (game code '$code'). Only the European release of Dragon Quest Monsters: Joker 2 (CJRP) is supported." }
+    if ($code -eq 'CJRE') { return @{ Ok = $true; Warn = $false; Text = "Dragon Quest Monsters: Joker 2 (USA), game code $code." } }
+    return @{ Ok = $false; Warn = $false; Text = "This is '$title' (game code '$code'). Only the European (CJRP) and USA (CJRE) releases of Dragon Quest Monsters: Joker 2 are supported." }
 }
 function Get-DefaultFolder { return (Join-Path ([Environment]::GetFolderPath('MyDocuments')) $FolderName) }
 function Get-LocalFolder { return (Join-Path $env:USERPROFILE $FolderName) }
@@ -167,7 +168,7 @@ $handlers = @{}                                       # click handler of the pri
 
 function Show-Welcome {
     $title.Text = "Welcome to $ShortName"; $subtitle.Text = 'A native PC version of the Nintendo DS game, built from your own ROM.'
-    [void](New-Label ("You will need:`n   - your own copy (a .nds file) of Dragon Quest Monsters: Joker 2 (Europe)`n   - an internet connection and about 6 GB of free space`n   - 10 to 20 minutes the first time (the build tools are installed once)") 0 (S 110))
+    [void](New-Label ("You will need:`n   - your own copy (a .nds file) of Dragon Quest Monsters: Joker 2 (Europe or USA)`n   - an internet connection and about 6 GB of free space`n   - 10 to 20 minutes the first time (the build tools are installed once)") 0 (S 110))
     [void](New-Label ("What happens: you pick your ROM and a folder, then setup installs free build tools (Visual Studio C++ build tools, Rust, LLVM, SDL3) if they are missing and builds the game from your ROM, right on your PC. Nothing from the game is downloaded: everything comes from your own cartridge.") (S 125) (S 90) -Color $cDim)
     [void](New-Label 'Windows may ask for permission to install the build tools: choose Yes.' (S 225) (S 30) -Color $cWarn)
     $btnBack.Enabled = $false; $btnNext.Text = 'Next >'; $btnNext.Enabled = $true

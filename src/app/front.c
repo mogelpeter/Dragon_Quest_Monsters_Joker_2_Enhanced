@@ -21,6 +21,7 @@ static SDL_Gamepad *pad;
 static SDL_AudioStream *astream;
 static char base[700];                                            /* folder of settings.ini, controls.ini and screenshots */
 static int running = 1, paused, turbo, focused = 1, relaunch, swallow, headless;
+static int eu = 1;                                                /* the European release has the game in five languages, the USA one in English only */
 
 static void fail(const char *msg) { fprintf(stderr, "%s\n", msg); if (!headless) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, APP_TITLE, msg, win); exit(2); }
 
@@ -168,7 +169,7 @@ static void sync_menu(void) {
     static const int volumes[5] = { 100, 75, 50, 25, 0 };
     menu_check(MI_PAUSE, paused); menu_check(MI_TURBO, turbo); menu_check(MI_MUTE, g_set.mute);
     for (int i = 0; i < 5; i++) menu_check(MI_VOL0 + i, g_set.volume == volumes[i]);
-    for (int i = 0; i < 6; i++) menu_check(MI_LANG0 + i, g_set.language == i);
+    for (int i = 0; i < 6; i++) { menu_check(MI_LANG0 + i, eu && g_set.language == i); menu_enable(MI_LANG0 + i, eu); }
     for (int i = 0; i < 8; i++) menu_check(MI_SIZE1 + i, g_set.window_scale == i + 1);
     menu_check(MI_STACKED, !g_set.side_by_side); menu_check(MI_SIDE, g_set.side_by_side); menu_check(MI_SWAP, g_set.swap_screens);
     menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
@@ -198,7 +199,7 @@ static void handle(int id) {
     if (id >= MI_VOL0 && id < MI_VOL0 + 5) { g_set.volume = 100 - 25 * (id - MI_VOL0); g_set.mute = 0; }
     else if (id >= MI_SIZE1 && id < MI_SIZE1 + 8) { g_set.window_scale = id - MI_SIZE1 + 1; resize = 1; }
     else if (id >= MI_LANG0 && id < MI_LANG0 + 6) {
-        if (g_set.language != id - MI_LANG0) {
+        if (eu && g_set.language != id - MI_LANG0) {
             g_set.language = id - MI_LANG0;                      /* read by the game when it starts */
             if (ask("Language", "The game takes the new language when it starts. Start it again now?\nAnything that is not saved in the game is lost.")) relaunch = 1;
         }
@@ -260,7 +261,8 @@ int main(int argc, char **argv) {
         find_rom(root, dir, rom, sizeof rom);
     }
     settings_load(base); controls_load(base);
-    rt_language = g_set.language ? g_set.language : system_language();
+    { char path[900], code[5]; snprintf(path, sizeof path, "%s/header.bin", dir); game_code(path, code); eu = !strcmp(code, "CJRP"); }
+    rt_language = !eu ? 1 : g_set.language ? g_set.language : system_language();
     boot(dir, rom, save);
 
     int lw, lh; layout_size(&lw, &lh);

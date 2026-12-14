@@ -269,7 +269,7 @@ def make_notes(version, extra, digest=None):
     lines += ["## License", "", "GNU General Public License v3 or later: [LICENSE](https://github.com/%s/blob/main/LICENSE), game and trademark notice in [NOTICE](https://github.com/%s/blob/main/NOTICE)." % (REPO, REPO), ""]
     lines += ["## Install", "",
               "**This download contains no game and no game program**: only the source of the project. You need your own copy (a `.nds` file) of "
-              "*%s* (Europe). The installer builds the game on your PC from your ROM." % "Dragon Quest Monsters: Joker 2",
+              "*%s* (Europe or USA). The installer builds the game on your PC from your ROM." % "Dragon Quest Monsters: Joker 2",
               "",
               "Download `release-%s.zip` from the Assets below (not *Source code (zip)*), extract it, then double-click `Install.bat` (Windows). "
               "Installing again over an older version rebuilds the game; your settings and save stay." % version, ""]

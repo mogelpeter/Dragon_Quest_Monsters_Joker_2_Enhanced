@@ -14,7 +14,7 @@
 
 ---
 
-A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP`): the goal is to translate the game's own ARM code to C, compile it for your PC and put a modern window around it.
+A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP` and USA `CJRE`): the goal is to translate the game's own ARM code to C, compile it for your PC and put a modern window around it.
 
 ## Status
 
@@ -22,7 +22,7 @@ A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP`): the 
 
 ## Install (Windows)
 
-Download or clone this repository and double-click `Install.bat`. The setup window asks for your ROM (`CJRP`, the European release) and a folder, installs free build tools if they are missing (Visual Studio C++ build tools, Rust, LLVM, SDL3) and builds the game from your ROM. Nothing from the game is downloaded.
+Download or clone this repository and double-click `Install.bat`. The setup window asks for your ROM (the European `CJRP` or the USA `CJRE` release) and a folder, installs free build tools if they are missing (Visual Studio C++ build tools, Rust, LLVM, SDL3) and builds the game from your ROM. Nothing from the game is downloaded.
 
 ## How it works
 

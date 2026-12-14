@@ -15,6 +15,7 @@ enum {
 void menu_init(SDL_Window *win);
 void menu_show(int on);                             /* hidden in fullscreen */
 void menu_check(int id, int on);
+void menu_enable(int id, int on);                   /* greyed out when off */
 int menu_poll(void);                                /* the next chosen item id, or 0 */
 void menu_open_path(const char *path);              /* opens a folder or file with the shell */
 void menu_message(const char *title, const char *text);
