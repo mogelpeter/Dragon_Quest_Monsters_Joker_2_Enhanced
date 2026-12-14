@@ -98,3 +98,23 @@ The game restarts itself (for example from the corrupted-log message back to the
 - How the game loads overlays (needed for the dispatcher hook).
 - Which Thumb regions are Nintendo SDK libraries (Wi-Fi code in particular).
 - How much of the program is found by the lifter.
+
+## Game files (what `tools/dqmpack` reads and writes)
+
+- **ASH** (compression): `ASH\0`, unpacked size (u32), two words the game does not check (`0x64` and a number), then tokens from offset 16.
+  A flag byte with bit 0 clear: `flag >> 1` literal bytes follow. Bit 0 set: with the next byte a u16 `v`; copy `(v >> 12) + 3` bytes from
+  `max(0, out - 0x800) + ((v >> 1) & 0x7FF)`.
+- **FPK** (archive): `FPK\0`, count (u32), per file a 32 byte name, offset and size (u32); files aligned to 4 bytes. Files may be ASH.
+- **Character set:** u16 code points at `0x020C6F62` (the same in `CJRP` and `CJRE`): `A` is byte `0x0D`, `a` is `0x27`. `E0`, `E1`, `E4`
+  prefix a second byte (table index `0xE6`, `0x118`, `0x2AF` plus it); `E3 xx` are codes (`E3 1B` ends a text, `E3 15` new line,
+  `E3 1C n` colour).
+- **Message files** (`msg_*.binA`, `message*.binA`): FPK of one part per language, texts one after the other, each ended by `E3 1B`.
+- **Scripts** (`SCR\0`, in the `.e` archives): 1024 u32 entry points (`0xFFFFFFFF`: none), then instructions. Opcodes `0x400`-`0x41D` have
+  fixed sizes; below `0x400` the second word is the size. `0x47` says a text, `0x87` sets the speaker's name; what follows the text's end
+  mark is padding, not always zeros. `0x409`, `0x40A`, `0x40C`-`0x40E` hold an absolute target in their second operand, `0x400` a
+  relative one.
+- **Tables:** `BtlEnmyPrm2.bin` 8 + 1400 x 100 bytes (species at 0, HP, MP, attack, defence, agility, wisdom as u16 from 48),
+  `ItemTbl.bin` 8 + 256 x 88, `SkillTbl.bin` 8 + 85 x 180, `LevelUpTbl.bin` rows of 100 u32, `SkillPointTbl.bin` 100 bytes.
+- **Pictures:** `D16\0`, width, height (u16), 15 bit pixels. Model textures are the `TEX0` block of `BMD0` / `BTX0` files (formats 1-4, 6
+  and 7 are handled, not the 4x4 compressed one). The second monster of a saved team has its nickname at `0x021AF118 + 0x1F0` in memory.
+

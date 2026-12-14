@@ -170,40 +170,62 @@ static void blend(uint32_t *p, uint32_t col, int a) {
     *p = o;
 }
 
-/* one letter into the hi-res picture hr (256 S x 192 S): its cell's top left is at (ox, oy) of the DS screen */
-static void draw_letter(uint32_t *hr, int S, const Inst *q, int ox, int oy, uint32_t fill, uint32_t line, int outlined) {
-    if (q->ix1 < 0) return;
-    int g = stbtt_FindGlyphIndex(&font, q->ch); if (!g) return;
+/* a letter's coverage and that of its outline, made once: a screen of text is drawn again every frame */
+#define NPIC 1024
+typedef struct { uint32_t key; int w, h, x0, y0; float sx; unsigned char *fill, *ring; } Pic;      /* w x h with the outline's margin; x0 / y0: from the pen to its corner */
+static Pic pics[NPIC];
+static const Pic *picture(int ch, int inkw, int cap, int S, int outlined) {
+    uint32_t key = (uint32_t)ch | (uint32_t)inkw << 9 | (uint32_t)cap << 14 | (uint32_t)S << 20 | (uint32_t)outlined << 24 | 1u << 31;
+    unsigned at = key * 2654435761u >> 22;                          /* NPIC slots */
+    Pic *p = &pics[at % NPIC];
+    if (p->key == key) return p;
+    free(p->fill); p->fill = p->ring = NULL; p->key = 0;
+    int g = stbtt_FindGlyphIndex(&font, ch); if (!g) return NULL;
     int x0, y0, x1, y1, hx0, hy0, hx1, hy1;
     stbtt_GetGlyphBox(&font, g, &x0, &y0, &x1, &y1);
     stbtt_GetCodepointBox(&font, 'H', &hx0, &hy0, &hx1, &hy1);
-    if (x1 <= x0 || hy1 <= hy0) return;
-    int top = cap_top[q->h], base = cap_base[q->h]; if (base <= top) { top = q->h / 5; base = q->h * 4 / 5; }
-    float sy = (float)(base - top) * S / (float)(hy1 - hy0);
-    float want = (float)(q->ix1 - q->ix0 + 1) * S, sx = want / (float)(x1 - x0);
+    if (x1 <= x0 || hy1 <= hy0) return NULL;
+    float sy = (float)cap * S / (float)(hy1 - hy0);
+    float want = (float)inkw * S, sx = want / (float)(x1 - x0);
     if (sx > sy * 1.15f) sx = sy * 1.15f;                          /* thin letters are not blown up to the width of the DS's pixels */
     if (sx < sy * 0.6f) sx = sy * 0.6f;
     if ((x1 - x0) * 5 < (hy1 - hy0) * 2) sx = sy * 0.9f;           /* strokes (l, I, i, punctuation) keep the weight of the other letters */
-    float left = (float)(ox + q->ix0) * S + (want - (float)(x1 - x0) * sx) / 2.0f, baseline = (float)(oy + base) * S;
     int bx0, by0, bx1, by1; stbtt_GetGlyphBitmapBox(&font, g, sx, sy, &bx0, &by0, &bx1, &by1);
-    int gw = bx1 - bx0, gh = by1 - by0; if (gw <= 0 || gh <= 0 || gw > 512 || gh > 512) return;
-    unsigned char *bm = calloc((size_t)gw * gh, 1); if (!bm) return;
-    stbtt_MakeGlyphBitmap(&font, bm, gw, gh, gw, sx, sy, g);
-    int gx = (int)lroundf(left), gy = (int)lroundf(baseline) + by0, W = 256 * S, H = 192 * S;
+    int gw = bx1 - bx0, gh = by1 - by0; if (gw <= 0 || gh <= 0 || gw > 512 || gh > 512) return NULL;
     float r = outlined ? (float)S * 0.8f : 0.0f; int R = (int)ceilf(r);
-    for (int y = -R; y < gh + R; y++) for (int x = -R; x < gw + R; x++) {
-        int X = gx + x, Y = gy + y; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
-        int in = x >= 0 && y >= 0 && x < gw && y < gh ? bm[y * gw + x] : 0, ring = 0;
-        if (R && in < 255) for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) {
-            int u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= gw || v >= gh) continue;
+    int w = gw + 2 * R, h = gh + 2 * R;
+    unsigned char *fill = calloc((size_t)w * h, 2); if (!fill) return NULL;
+    unsigned char *ring = fill + (size_t)w * h;
+    stbtt_MakeGlyphBitmap(&font, fill + (size_t)R * w + R, gw, gh, w, sx, sy, g);
+    for (int y = 0; y < h && R; y++) for (int x = 0; x < w; x++) {
+        if (fill[y * w + x] == 255) continue;
+        int best = 0;
+        for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) {
+            int u = x + dx, v = y + dy; if (u < 0 || v < 0 || u >= w || v >= h) continue;
             float d = r + 0.5f - sqrtf((float)(dx * dx + dy * dy)); if (d <= 0) continue;
-            int a = d >= 1 ? bm[v * gw + u] : (int)(bm[v * gw + u] * d); if (a > ring) ring = a;
+            int a = d >= 1 ? fill[v * w + u] : (int)(fill[v * w + u] * d); if (a > best) best = a;
         }
-        uint32_t *p = hr + (size_t)Y * W + X;
-        if (ring) blend(p, line, ring);
-        if (in) blend(p, fill, in);
+        ring[y * w + x] = (unsigned char)best;
     }
-    free(bm);
+    *p = (Pic){ key, w, h, (int)lroundf((want - (float)(x1 - x0) * sx) / 2.0f) - R, by0 - R, sx, fill, ring };
+    return p;
+}
+
+/* one letter into the hi-res picture hr (256 S x 192 S): its cell's top left is at (ox, oy) of the DS screen */
+static void draw_letter(uint32_t *hr, int S, const Inst *q, int ox, int oy, uint32_t fill, uint32_t line, int outlined) {
+    if (q->ix1 < 0) return;
+    int top = cap_top[q->h], base = cap_base[q->h]; if (base <= top) { top = q->h / 5; base = q->h * 4 / 5; }
+    const Pic *p = picture(q->ch, q->ix1 - q->ix0 + 1, base - top, S, outlined); if (!p) return;
+    int gx = (ox + q->ix0) * S + p->x0, gy = (oy + base) * S + p->y0, W = 256 * S, H = 192 * S;
+    for (int y = 0; y < p->h; y++) {
+        int Y = gy + y; if (Y < 0 || Y >= H) continue;
+        for (int x = 0; x < p->w; x++) {
+            int X = gx + x; if (X < 0 || X >= W) continue;
+            int i = y * p->w + x; uint32_t *d = hr + (size_t)Y * W + X;
+            if (outlined && p->ring[i]) blend(d, line, p->ring[i]);
+            if (p->fill[i]) blend(d, fill, p->fill[i]);
+        }
+    }
 }
 
 /* the letters of one engine: hit[] says which letter shows at each of its 256 x 192 pixels, shown[] is its picture with the letters */

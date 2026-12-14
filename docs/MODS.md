@@ -36,16 +36,16 @@ Only `name` is needed (it defaults to the folder name); a folder without `mod.in
 ## Making a mod with dqmpack
 
 `dqmpack` lies beside the game's program in the installed game (it is built with it). It turns texts, battle tables and pictures into files
-you can edit, and packs what you changed into a mod. It only reads the folder `extracted`; the game's files stay as they are. In a command
-prompt in the game's folder:
+you can edit, and packs what you changed into a mod. It only reads the folder `extracted`; the game's files stay as they are. The folders `extracted` and `mods` lie one level above the
+`game` folder. In a command prompt in the `game` folder:
 
 ```
 dqmpack texts         ..\extracted texts.txt
-dqmpack texts-pack    ..\extracted texts.txt mods\my-mod
+dqmpack texts-pack    ..\extracted texts.txt ..\mods\my-mod
 dqmpack tables        ..\extracted tables
-dqmpack tables-pack   ..\extracted tables mods\my-mod
+dqmpack tables-pack   ..\extracted tables ..\mods\my-mod
 dqmpack pictures      ..\extracted pictures m000
-dqmpack pictures-pack ..\extracted pictures mods\my-mod
+dqmpack pictures-pack ..\extracted pictures ..\mods\my-mod
 ```
 
 Only what you changed goes into the mod: files with changed lines, values or pixels. Start the game again to see it.

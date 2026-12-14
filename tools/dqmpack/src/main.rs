@@ -18,11 +18,13 @@ const USAGE: &str = "usage:
   dqmpack pictures-pack <extracted> <folder> <mod>         the files with changed pictures, into the mod
 <extracted> is the folder the game was built from (with arm9.bin and data/). <mod> is a mod's folder, e.g. mods/my-mod.";
 
-struct Game { data: PathBuf, chars: text::Charset }
+struct Game { data: PathBuf, chars: text::Charset, code: String }
 
 fn open(extracted: &Path) -> Result<Game, String> {
     let arm9 = fs::read(extracted.join("arm9.bin")).map_err(|_| format!("{} has no arm9.bin: give the 'extracted' folder of the installed game", extracted.display()))?;
-    Ok(Game { data: extracted.join("data"), chars: text::Charset::from_program(&arm9)? })
+    // the release (CJRP, CJRE): a mod made from one is not loaded over the other's files
+    let code = fs::read(extracted.join("header.bin")).ok().and_then(|h| h.get(12..16).map(|c| String::from_utf8_lossy(c).into_owned()));
+    Ok(Game { data: extracted.join("data"), chars: text::Charset::from_program(&arm9)?, code: code.filter(|c| c.starts_with("CJR")).unwrap_or_else(|| "any".into()) })
 }
 /// The names of the game's files, sorted.
 fn files(data: &Path) -> Result<Vec<String>, String> {
@@ -44,12 +46,12 @@ fn write(p: &Path, d: &[u8]) -> Result<(), String> {
     fs::write(p, d).map_err(|e| format!("{}: {e}", p.display()))
 }
 /// A changed file goes to <mod>/data/<its own name>; a mod without a mod.ini gets a simple one.
-fn put(moddir: &Path, name: &str, d: &[u8]) -> Result<(), String> {
+fn put(moddir: &Path, game: &str, name: &str, d: &[u8]) -> Result<(), String> {
     write(&moddir.join("data").join(name), d)?;
     let ini = moddir.join("mod.ini");
     if !ini.exists() {
         let id = moddir.file_name().map_or_else(|| "mod".into(), |n| n.to_string_lossy().into_owned());
-        write(&ini, format!("name = {id}\nversion = 1.0\ndescription = Made with dqmpack.\n").as_bytes())?;
+        write(&ini, format!("name = {id}\nversion = 1.0\ndescription = Made with dqmpack.\ngame = {game}\n").as_bytes())?;
     }
     Ok(())
 }
@@ -93,7 +95,7 @@ fn texts_pack(g: &Game, txt: &Path, moddir: &Path) -> Result<String, String> {
         let mut seen = 0;
         let new = arc::walk(&d, top, &mut |path, d| match sections.get(path) { Some(t) => { seen += 1; text::pack(&g.chars, path, d, t) } None => Ok(None) })?;
         if seen < sections.keys().filter(|k| k.split('/').next() == Some(top)).count() { return Err(format!("a [..] line names a part {top} does not have")); }
-        if let Some(new) = new { put(moddir, top, &new)?; count += 1; }
+        if let Some(new) = new { put(moddir, &g.code, top, &new)?; count += 1; }
     }
     Ok(if count == 0 { "no line was changed".into() } else { format!("{count} files with changed texts written to {}", moddir.display()) })
 }
@@ -117,7 +119,7 @@ fn tables_pack(g: &Game, dir: &Path, moddir: &Path) -> Result<String, String> {
         let p = dir.join(format!("{}.tsv", t.file.trim_end_matches(".bin")));
         if !p.is_file() { continue; }
         let tsv = String::from_utf8(read(&p)?).map_err(|_| format!("{} is not UTF-8", p.display()))?;
-        if let Some(new) = t.pack(&read(&g.data.join(t.file))?, tsv.trim_start_matches('\u{feff}'))? { put(moddir, t.file, &new)?; changed.push(t.file); }
+        if let Some(new) = t.pack(&read(&g.data.join(t.file))?, tsv.trim_start_matches('\u{feff}'))? { put(moddir, &g.code, t.file, &new)?; changed.push(t.file); }
     }
     Ok(if changed.is_empty() { "no value was changed".into() } else { format!("changed: {}", changed.join(", ")) })
 }
@@ -176,7 +178,7 @@ fn pictures_pack(g: &Game, dir: &Path, moddir: &Path) -> Result<String, String> 
             }
             Ok((out != d).then_some(out))
         })?;
-        if let Some(new) = new { put(moddir, &name, &new)?; count += 1; }
+        if let Some(new) = new { put(moddir, &g.code, &name, &new)?; count += 1; }
     }
     if let Some(w) = wanted.keys().find(|w| !used.contains(*w)) { return Err(format!("{w}: the game has no picture of that name")); }
     Ok(if count == 0 { "no picture was changed".into() } else { format!("{count} files with changed pictures written to {}", moddir.display()) })
