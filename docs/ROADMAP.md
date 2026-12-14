@@ -18,7 +18,7 @@ Last updated: 2026-12-14
 | 8 | Installer for your own ROM | Done on Windows; a PC without the build tools not tried |
 | 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
 | 8c | USA release | Done as far as the European one |
-| 9 | Play-through check | Airship, crash and first save done; the rest of the story not played |
+| 9 | Play-through check | Airship, crash, first fights and first scouted monster done; the rest of the story not played |
 | 10 | Enhancements: higher resolution, widescreen, cheats, mods, snapshots, save tools (10a to 10g); HD text | Done except HD text (not ported) |
 | 10a | Window panels and controls editor | Done |
 | 10b | Save safety: protection, backups, slots, export / import | Done |
@@ -59,16 +59,18 @@ Last updated: 2026-12-14
 
 18. Play-through (Europe): from a new game through the crew's errands on the airship, the crash, the walk back to the wreck and the monster pen to the first save from the game's own menu, which loads again through Continue. No unlifted code, and the card is only read for the check at the start. Found and fixed on the way: touch did nothing (the last byte of every SPI transfer was lost, so the game dropped the console settings with the touch calibration, and positions were 32 pixels off), and the snapshot fault named in item 14.
 
+19. First fights (Europe): back out of the wreck to the island, Rory's lesson, a battle won with its level up, a monster scouted, a save with both monsters from the menu that loads again through Continue. Snapshots taken in battle load into a fresh run and the fight goes on. No unlifted code. Continue runs the game's card check a second time, and it passes there too ([ANALYSIS.md](ANALYSIS.md)).
+
 ## Not verified yet
 
 - Publishing a release, and the updater's download: the repository is private, so without signing in the download does not work yet.
 - The USA release past the first walk.
-- The story past the first save: battles, scouting, synthesis, the islands. The card check passed at the start and was not repeated up to there; whether the game repeats it later is not known.
+- The story past the first scouted monster: synthesis, bosses, the other islands. The card check passes at the start and at Continue; whether the game repeats it anywhere later is not known.
 - Touch: a tap in the monster pen lands on what it touches. The title menu and the name entry did not react to taps (not compared with a console), and no mouse click in the window was tried.
 - The installer on a PC without the build tools (winget installs, SDL3 download), drag and drop, the shortcuts and the Add/Remove entry. Linux has no installer.
 - The system's file boxes for export and import.
 - The other cheat codes one by one, in battle and in the menus they change.
-- Snapshots taken in battle, and whether later versions can load them.
+- Whether later versions can load snapshots taken now.
 - The Discord and GitHub buttons of the bug report, and an update from a real release.
 - The window in use: controls, gamepad, rebound keys, sound and frame pacing were only run with dummy devices; no menu item was clicked by hand, and the message boxes and fullscreen were not seen on screen.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
