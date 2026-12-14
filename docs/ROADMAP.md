@@ -16,6 +16,7 @@ Last updated: 2026-12-14
 | 6 | Sound | Mixer in place, level checked, not listened to |
 | 7 | Window, input, menu | Done; not clicked or played by hand yet |
 | 8 | Installer for your own ROM | Done on Windows; a PC without the build tools not tried |
+| 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -30,8 +31,11 @@ Last updated: 2026-12-14
 7. Window: menu bar (reset, pause, fast forward, volume, language, screenshot, layout, window size, scaling, fullscreen, controls help), `settings.ini`, keys and gamepad buttons in `controls.ini`. With several ROMs in `roms\`, the one the game was built from is used. Settings, menu choices, screenshot and reset were run with dummy devices; the menu bar was seen in a real window.
 8. Installer: `Install.bat` opens a setup window that takes your ROM (Europe only, others are refused), installs missing build tools, builds the game into a folder of your choice, adds shortcuts and an uninstaller that can keep the save. Run on a clean copy of the sources: installed, started, uninstalled.
 
+9. Releases: the version is in `VERSION` and the window title; `python release/make_release.py` builds a source-only zip and refuses anything holding game data (`--publish` makes a GitHub release, only on request). `installer/update.ps1` builds a new version beside the running one and swaps it in, keeping the old one, the ROM, the save and the settings.
+
 ## Not verified yet
 
+- Publishing a release, and the updater's download: the repository is private, so without signing in the download does not work yet.
 - The USA release.
 - Anything after the first walk through the airship (cargo hold, passenger deck, monster pen). The game's card check at the start passes; the later story part where others report that a failed check shows (airship) has not been reached, nor has a repeat of the check been seen.
 - Saving from the game's menu: "Save" stays locked until later in the story. Writes to the save chip were only seen when the game clears a header.

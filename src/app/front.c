@@ -13,6 +13,7 @@
 #include <time.h>
 
 #define APP_TITLE "Dragon Quest Monsters: Joker 2 Enhanced"
+#define APP_VERSION "0.1.0"                                   /* follows VERSION (release/make_release.py) */
 
 static SDL_Window *win; static SDL_Renderer *ren; static SDL_Texture *tex[2];
 static uint32_t fb[2][256 * 192];
@@ -215,12 +216,12 @@ static void handle(int id) {
     case MI_INTEGER: g_set.integer_scaling ^= 1; resize = 1; break;
     case MI_SMOOTH: g_set.smooth ^= 1; resize = 1; break;
     case MI_FULL: g_set.fullscreen ^= 1; set_fullscreen(); break;
-    case MI_FPS: g_set.show_fps ^= 1; if (!g_set.show_fps) SDL_SetWindowTitle(win, APP_TITLE); break;
+    case MI_FPS: g_set.show_fps ^= 1; if (!g_set.show_fps) SDL_SetWindowTitle(win, APP_TITLE " v" APP_VERSION); break;
     case MI_PAUSE_BG: g_set.pause_unfocused ^= 1; break;
     case MI_CONTROLS: show_controls(); break;
     case MI_OPEN_CONTROLS: snprintf(path, sizeof path, "%scontrols.ini", base); menu_open_path(path); break;
     case MI_OPEN_SETTINGS: snprintf(path, sizeof path, "%ssettings.ini", base); menu_open_path(path); break;
-    case MI_ABOUT: swallow = 1; if (!headless) menu_message("About", APP_TITLE "\n\nThe game's own code, recompiled for this computer from your cartridge dump.\nGPL-3.0-or-later. Not affiliated with Square Enix or Nintendo."); break;
+    case MI_ABOUT: swallow = 1; if (!headless) menu_message("About", APP_TITLE " " APP_VERSION "\n\nThe game's own code, recompiled for this computer from your cartridge dump.\nGPL-3.0-or-later. Not affiliated with Square Enix or Nintendo."); break;
     }
     if (resize) apply_layout();
     if (relaunch) running = 0;
@@ -263,7 +264,7 @@ int main(int argc, char **argv) {
     boot(dir, rom, save);
 
     int lw, lh; layout_size(&lw, &lh);
-    if (!SDL_CreateWindowAndRenderer(APP_TITLE, lw * g_set.window_scale, lh * g_set.window_scale, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
+    if (!SDL_CreateWindowAndRenderer(APP_TITLE " v" APP_VERSION, lw * g_set.window_scale, lh * g_set.window_scale, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
     for (int s = 0; s < 2; s++) tex[s] = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, 256, 192);
     menu_init(win);
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, 32768 };
@@ -305,7 +306,7 @@ int main(int argc, char **argv) {
         if (limit && frame >= limit) break;
         SDL_RenderPresent(ren);
         if (g_set.show_fps && SDL_GetTicksNS() - fps_t >= 1000000000ull) {
-            char title[160]; snprintf(title, sizeof title, APP_TITLE "  [%u fps%s]", fps_n, idle ? ", paused" : "");
+            char title[160]; snprintf(title, sizeof title, APP_TITLE " v" APP_VERSION "  [%u fps%s]", fps_n, idle ? ", paused" : "");
             SDL_SetWindowTitle(win, title); fps_n = 0; fps_t = SDL_GetTicksNS();
         }
         if (limit || (fast && !idle)) { next = SDL_GetTicksNS(); continue; }
