@@ -1,8 +1,15 @@
 /* settings.ini / controls.ini: plain text files next to the save file. GPL-3.0-or-later. */
 #pragma once
 
+enum { LAYOUT_STACKED, LAYOUT_SIDE, LAYOUT_WIDE };
+
 typedef struct {
-    int side_by_side;           /* layout (F2) */
+    int layout;                 /* LAYOUT_* (F2) */
+    int wide_corner;            /* widescreen: where the small screen sits: 0 bottom left, 1 bottom right, 2 top left, 3 top right */
+    int wide_size;              /* its width in % of the big screen: 25, 33, 50 */
+    int wide_opacity;           /* 25..100 */
+    int wide_autohide;          /* the small screen fades out when the mouse rests */
+    int res3d;                  /* 3D resolution: 1 = the DS's, 2, 4 or 8 times = Enhanced */
     int swap_screens;           /* F9 */
     int window_scale;           /* 1..8 times the DS screens (F3) */
     int integer_scaling;        /* only whole-number zoom steps */

@@ -20,6 +20,8 @@
 
 static SDL_Window *win; static SDL_Renderer *ren; static SDL_Texture *tex[2];
 static uint32_t fb[2][256 * 192];
+static SDL_Texture *texhi[2]; static int texhi_size[2];          /* Enhanced: a screen with its 3D at hi-res */
+static Uint64 mouse_moved;                                       /* widescreen: when the mouse last moved (dynamic small screen) */
 static SDL_Gamepad *pad;
 static SDL_AudioStream *astream;
 static char base[700];                                            /* folder of settings.ini, controls.ini and screenshots */
@@ -135,11 +137,16 @@ static unsigned keys_now(void) {
     return m & ~held;
 }
 
-/* ---- layout: the two screens in a picture of 256x384 (stacked) or 512x192 (side by side) ---- */
-static void layout_size(int *w, int *h) { *w = g_set.side_by_side ? 512 : 256; *h = g_set.side_by_side ? 192 : 384; }
+/* ---- layout: the two screens in a picture of 256x384 (stacked), 512x192 (side by side) or 512x288 (widescreen: one big, one small) ---- */
+static void layout_size(int *w, int *h) { *w = g_set.layout == LAYOUT_STACKED ? 256 : 512; *h = g_set.layout == LAYOUT_STACKED ? 384 : g_set.layout == LAYOUT_SIDE ? 192 : 288; }
 static SDL_FRect screen_rect(int s) {                            /* where the DS screen s (0 = top, 1 = bottom) is shown */
     int place = s ^ g_set.swap_screens;
-    SDL_FRect r = { g_set.side_by_side ? place * 256.0f : 0, g_set.side_by_side ? 0 : place * 192.0f, 256, 192 }; return r;
+    if (g_set.layout == LAYOUT_WIDE) {                           /* the big one in the middle (4:3 in 16:9), the other small in a corner */
+        if (!place) { SDL_FRect big = { 64, 0, 384, 288 }; return big; }
+        float w = 384.0f * g_set.wide_size / 100.0f, h = w * 0.75f, m = 4;
+        SDL_FRect small = { (g_set.wide_corner & 1) ? 512 - w - m : m, (g_set.wide_corner & 2) ? m : 288 - h - m, w, h }; return small;
+    }
+    SDL_FRect r = { g_set.layout == LAYOUT_SIDE ? place * 256.0f : 0, g_set.layout == LAYOUT_SIDE ? 0 : place * 192.0f, 256, 192 }; return r;
 }
 static void apply_layout(void) {
     int w, h; layout_size(&w, &h);
@@ -153,13 +160,33 @@ static void touch_update(void) {                                 /* left mouse b
     SDL_RenderCoordinatesFromWindow(ren, wx, wy, &x, &y);
     SDL_FRect r = screen_rect(1);
     touch_down = focused && (b & SDL_BUTTON_LMASK) && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-    if (touch_down) { touch_x = (int)(x - r.x); touch_y = (int)(y - r.y); }
+    if (touch_down) { touch_x = (int)((x - r.x) * 256 / r.w); touch_y = (int)((y - r.y) * 192 / r.h); }
 }
 
 static void draw(void) {
     rt_render_screens(fb[0], fb[1]);
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren);
-    for (int s = 0; s < 2; s++) { SDL_FRect r = screen_rect(s); SDL_UpdateTexture(tex[s], NULL, fb[s], 256 * 4); SDL_RenderTexture(ren, tex[s], NULL, &r); }
+    SDL_Texture *show[2];
+    for (int s = 0; s < 2; s++) {
+        SDL_UpdateTexture(tex[s], NULL, fb[s], 256 * 4); show[s] = tex[s];
+        if (rt_hires_has[s]) {                                   /* Enhanced: this screen with its 3D at hi-res */
+            if (!texhi[s] || texhi_size[s] != rt_hires_scale) {
+                if (texhi[s]) SDL_DestroyTexture(texhi[s]);
+                texhi[s] = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, 256 * rt_hires_scale, 192 * rt_hires_scale); texhi_size[s] = rt_hires_scale;
+            }
+            if (texhi[s]) { SDL_SetTextureScaleMode(texhi[s], g_set.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_PIXELART); SDL_UpdateTexture(texhi[s], NULL, rt_hires_buf[s], 256 * 4 * rt_hires_scale); show[s] = texhi[s]; }
+        }
+    }
+    int small = g_set.layout == LAYOUT_WIDE ? 1 ^ g_set.swap_screens : -1;       /* the DS screen that is the small one */
+    for (int k = 0; k < 2; k++) {                                /* the small one last: it lies over the big one */
+        int s = small == 0 ? 1 - k : k; SDL_FRect r = screen_rect(s);
+        SDL_SetTextureBlendMode(show[s], SDL_BLENDMODE_BLEND); SDL_SetTextureAlphaMod(show[s], 255);
+        if (s == small) {
+            if (g_set.wide_autohide && !touch_down && SDL_GetTicks() - mouse_moved > 3000) continue;
+            SDL_SetTextureAlphaMod(show[s], (Uint8)(g_set.wide_opacity * 255 / 100));
+        }
+        SDL_RenderTexture(ren, show[s], NULL, &r);
+    }
 }
 
 /* ---- menu ---- */
@@ -167,9 +194,9 @@ static void screenshot(void) {                                   /* both screens
     int w, h; layout_size(&w, &h);
     SDL_Surface *out = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_XRGB8888); if (!out) return;
     for (int s = 0; s < 2; s++) {
-        SDL_FRect f = screen_rect(s); SDL_Rect r = { (int)f.x, (int)f.y, 256, 192 };
+        SDL_FRect f = screen_rect(s); SDL_Rect r = { (int)f.x, (int)f.y, (int)f.w, (int)f.h };
         SDL_Surface *src = SDL_CreateSurfaceFrom(256, 192, SDL_PIXELFORMAT_XRGB8888, fb[s], 256 * 4);
-        if (src) { SDL_BlitSurface(src, NULL, out, &r); SDL_DestroySurface(src); }
+        if (src) { SDL_BlitSurfaceScaled(src, NULL, out, &r, SDL_SCALEMODE_NEAREST); SDL_DestroySurface(src); }
     }
     char dir[800], path[900], ts[32]; time_t now = time(NULL);
     snprintf(dir, sizeof dir, "%sscreenshots", base); SDL_CreateDirectory(dir);
@@ -188,7 +215,12 @@ static void sync_menu(void) {
     for (int i = 0; i < 5; i++) menu_check(MI_VOL0 + i, g_set.volume == volumes[i]);
     for (int i = 0; i < 6; i++) { menu_check(MI_LANG0 + i, eu && g_set.language == i); menu_enable(MI_LANG0 + i, eu); }
     for (int i = 0; i < 8; i++) menu_check(MI_SIZE1 + i, g_set.window_scale == i + 1);
-    menu_check(MI_STACKED, !g_set.side_by_side); menu_check(MI_SIDE, g_set.side_by_side); menu_check(MI_SWAP, g_set.swap_screens);
+    menu_check(MI_STACKED, g_set.layout == LAYOUT_STACKED); menu_check(MI_SIDE, g_set.layout == LAYOUT_SIDE); menu_check(MI_WIDE, g_set.layout == LAYOUT_WIDE); menu_check(MI_SWAP, g_set.swap_screens);
+    menu_check(MI_CLASSIC, g_set.res3d == 1); menu_check(MI_ENHANCED, g_set.res3d > 1); menu_check(MI_RES1, g_set.res3d == 1); menu_check(MI_RES2, g_set.res3d == 2); menu_check(MI_RES4, g_set.res3d == 4); menu_check(MI_RES8, g_set.res3d == 8);
+    { static const int sizes[3] = { 25, 33, 50 }, alphas[4] = { 100, 75, 50, 25 };
+      for (int i = 0; i < 4; i++) { menu_check(MI_WCORNER + i, g_set.wide_corner == i); menu_check(MI_WOPACITY + i, g_set.wide_opacity == alphas[i]); }
+      for (int i = 0; i < 3; i++) menu_check(MI_WSIZE + i, g_set.wide_size == sizes[i]); }
+    menu_check(MI_WAUTO, g_set.wide_autohide);
     menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
     menu_check(MI_SNAP_AUTO, g_set.snap_auto > 0); menu_check(MI_UPDATE_AUTO, g_set.update_check);
     menu_check(MI_FPS, g_set.show_fps); menu_check(MI_PAUSE_BG, g_set.pause_unfocused);
@@ -239,7 +271,17 @@ static void handle(int id) {
             char m[300]; snprintf(m, sizeof m, "Play save slot %d? The game starts again.\nAnything that is not saved in the game is lost.", id - MI_SLOT1 + 1);
             if (ask("Save slot", m)) { g_set.save_slot = id - MI_SLOT1 + 1; relaunch = 1; }
         }
-    } else switch (id) {
+    } else if (id >= MI_WCORNER && id < MI_WCORNER + 4) g_set.wide_corner = id - MI_WCORNER;
+    else if (id >= MI_WSIZE && id < MI_WSIZE + 3) g_set.wide_size = id == MI_WSIZE ? 25 : id == MI_WSIZE + 1 ? 33 : 50;
+    else if (id >= MI_WOPACITY && id < MI_WOPACITY + 4) g_set.wide_opacity = 100 - 25 * (id - MI_WOPACITY);
+    else switch (id) {
+    case MI_CLASSIC: case MI_RES1: g_set.res3d = 1; break;
+    case MI_ENHANCED: if (g_set.res3d == 1) g_set.res3d = 4; break;
+    case MI_RES2: g_set.res3d = 2; break;
+    case MI_RES4: g_set.res3d = 4; break;
+    case MI_RES8: g_set.res3d = 8; break;
+    case MI_WIDE: g_set.layout = LAYOUT_WIDE; resize = 1; break;
+    case MI_WAUTO: g_set.wide_autohide ^= 1; break;
     case MI_SAVE_EXPORT: save_export(); break;
     case MI_SAVE_IMPORT: save_import(); break;
     case MI_BACKUPS: panel_open(&backups_panel); break;
@@ -262,8 +304,8 @@ static void handle(int id) {
     case MI_SHOT: screenshot(); break;
     case MI_EXIT: running = 0; break;
     case MI_FOLDER: app_open(base[0] ? base : "."); break;
-    case MI_STACKED: g_set.side_by_side = 0; resize = 1; break;
-    case MI_SIDE: g_set.side_by_side = 1; resize = 1; break;
+    case MI_STACKED: g_set.layout = LAYOUT_STACKED; resize = 1; break;
+    case MI_SIDE: g_set.layout = LAYOUT_SIDE; resize = 1; break;
     case MI_SWAP: g_set.swap_screens ^= 1; break;
     case MI_INTEGER: g_set.integer_scaling ^= 1; resize = 1; break;
     case MI_SMOOTH: g_set.smooth ^= 1; resize = 1; break;
@@ -287,7 +329,7 @@ static void hotkey(const SDL_KeyboardEvent *k) {
     case SDL_SCANCODE_P: handle(MI_PAUSE); break;
     case SDL_SCANCODE_M: handle(MI_MUTE); break;
     case SDL_SCANCODE_F1: handle(MI_CONTROLS); break;
-    case SDL_SCANCODE_F2: handle(g_set.side_by_side ? MI_STACKED : MI_SIDE); break;
+    case SDL_SCANCODE_F2: handle(g_set.layout == LAYOUT_STACKED ? MI_SIDE : g_set.layout == LAYOUT_SIDE ? MI_WIDE : MI_STACKED); break;
     case SDL_SCANCODE_F3: { int i = 0; while (i < 6 && sizes[i] <= g_set.window_scale) i++; handle(MI_SIZE1 + sizes[i % 6] - 1); break; }
     case SDL_SCANCODE_F4: handle(MI_CHEATS); break;
     case SDL_SCANCODE_F5: handle((k->mod & SDL_KMOD_SHIFT) ? MI_SNAPS : MI_SNAP_SAVE); break;
@@ -355,6 +397,7 @@ int main(int argc, char **argv) {
         while (SDL_PollEvent(&e)) {
             if (panel_event(&e)) continue;
             if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT && update_click(e.button.x, e.button.y)) continue;
+            if (e.type == SDL_EVENT_MOUSE_MOTION || e.type == SDL_EVENT_MOUSE_BUTTON_DOWN) mouse_moved = SDL_GetTicks();
             if (e.type == SDL_EVENT_QUIT) running = 0;
             else if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) focused = 0;
             else if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) focused = 1;
@@ -379,6 +422,7 @@ int main(int argc, char **argv) {
         unsigned m = panel_active() ? 0 : keys_now(); host_keys = (uint16_t)(m & 0x3FF); host_ext = (uint16_t)(m >> 10);
         touch_update(); if (panel_active()) touch_down = 0;
         if (!limit) tick++;
+        gx_scale = g_set.res3d;
         if (!idle) { run_frame(); frame++; fps_n++; rt_save_frame(); cheats_apply(); snap_frame(); }
         if (rt_save_refused()) { static int told; if (!told && !panel_active()) { told = 1;
             ask_open("Your save was protected", "The game wrote a save that came out broken, so it was not written over your save file: the last good save on disk is kept.\n\nThis can come from a cheat: turn cheats off. The refused save is kept as a .refused file.", "OK", NULL, 0, NULL, 0); } }
