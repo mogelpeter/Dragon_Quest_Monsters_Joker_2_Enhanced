@@ -34,10 +34,11 @@ void settings_load(const char *dir) {
     memset(&g_set, 0, sizeof g_set); g_set.window_scale = 2; g_set.volume = 100; g_set.save_slot = 1; g_set.snap_slot = 1; g_set.snap_auto = 5; g_set.update_check = 1; g_set.res3d = 1; g_set.wide_corner = 1; g_set.wide_size = 33; g_set.wide_opacity = 100;
     snprintf(ini_path, sizeof ini_path, "%ssettings.ini", dir);
     FILE *f = fopen(ini_path, "r"); if (!f) { settings_save(); return; }
-    char line[300], *k, *v;
+    char line[1200], *k, *v;
     while (pair(f, line, sizeof line, &k, &v)) {
         if (!strcmp(k, "layout")) { for (int i = 0; i < 3; i++) if (!SDL_strcasecmp(v, layouts[i])) g_set.layout = i; }
         else if (!strcmp(k, "language")) { for (int i = 0; i < 6; i++) if (!SDL_strcasecmp(v, languages[i])) g_set.language = i; }
+        else if (!strcmp(k, "mods_off")) snprintf(g_set.mods_off, sizeof g_set.mods_off, "%s", v);
         else for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++) if (!strcmp(k, numbers[i].key)) {
             int n = atoi(v); *numbers[i].v = n < numbers[i].min ? numbers[i].min : n > numbers[i].max ? numbers[i].max : n;
         }
@@ -52,6 +53,7 @@ void settings_save(void) {
                "# layout: stacked, side_by_side or widescreen. res3d: 3D resolution 1, 2, 4 or 8 times the DS. language: system, english, french, german, italian or spanish. Switches are 0 or 1.\n");
     fprintf(f, "layout = %s\nlanguage = %s\n", layouts[g_set.layout], languages[g_set.language]);
     for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++) fprintf(f, "%s = %d\n", numbers[i].key, *numbers[i].v);
+    fprintf(f, "# mods turned off (folder names in the mods folder, separated by ;)\nmods_off = %s\n", g_set.mods_off);
     fclose(f);
 }
 

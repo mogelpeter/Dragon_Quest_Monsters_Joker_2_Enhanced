@@ -20,6 +20,10 @@ A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP` and US
 
 **Early development, not ready to play through.** The translated game boots in its own window, and in tests it starts a new game and plays into the intro. Saving has not been verified, and nothing past the first scenes has been checked. See the [roadmap](docs/ROADMAP.md).
 
+## Extras
+
+Menu bar and in-window panels: controls editor (F1), cheats (F4), snapshots (F5 / F7 / Shift+F5), mods (Shift+F4, see [MODS.md](docs/MODS.md)), save backups (F8), bug report (F10), sharper 3D and widescreen, save slots, export and import of the save.
+
 ## Install (Windows)
 
 Download or clone this repository and double-click `Install.bat`. The setup window asks for your ROM (the European `CJRP` or the USA `CJRE` release) and a folder, installs free build tools if they are missing (Visual Studio C++ build tools, Rust, LLVM, SDL3) and builds the game from your ROM. Nothing from the game is downloaded.

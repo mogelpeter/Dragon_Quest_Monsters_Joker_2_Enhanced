@@ -24,6 +24,7 @@ Last updated: 2026-12-14
 | 10d | Snapshots (save states) | Done |
 | 10e | Bug report and update check | Done; the download not possible yet (private repository) |
 | 10f | Sharper 3D and widescreen | Done; in battle not looked at |
+| 10g | Mods (replacing game files) | Done |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -53,6 +54,8 @@ Last updated: 2026-12-14
 15. Bug report (F10): one zip with both screens, a snapshot, the save, the settings and facts about the PC, no names or folders; the player posts it on Discord or GitHub. Update check at the start (can be turned off): a newer release is offered in a strip and installed by `installer\update.ps1` while the game runs. Snapshot files with values the game never makes are refused.
 
 16. Graphics: Enhanced mode draws the 3D at 2x, 4x or 8x the DS resolution; widescreen shows one screen large and the other small in a corner (size, opacity, auto-hide).
+
+17. Mods: folders in `mods\` whose files take the place of the game's files at the card, with a list to turn them on and off ([MODS.md](MODS.md)). The ROM is never changed.
 
 ## Not verified yet
 

@@ -7,6 +7,7 @@
    changed, never loaded half or wrong. The header and the preview never change, so the list can show snapshots of any format. */
 #include "snapshot.h"
 #include "machine.h"
+#include "mods.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -147,7 +148,7 @@ const char *rt_snap_write(const char *path, const char *version, const uint32_t 
     size_t zn = lz_pack(s.buf, s.len, z);
     uint8_t h[HDR_SIZE] = { 0 }; static uint8_t prev[SNAP_PREV_W * SNAP_PREV_H * 3];
     memcpy(h, "DQMSNAP\x1A", 8); put32(h + 8, SNAP_FORMAT); snprintf((char *)h + 12, 16, "%s", version ? version : "");
-    memcpy(h + 28, ram + 0x3FFE00 + 0xC, 4); put32(h + 32, cart_crc()); put32(h + 36, (uint32_t)rt_language);
+    memcpy(h + 28, ram + 0x3FFE00 + 0xC, 4); put32(h + 32, cart_crc()); put32(h + 36, (uint32_t)rt_language); put32(h + 40, rt_mods_fingerprint());
     put64(h + 44, (uint64_t)(int64_t)time(NULL)); put64(h + 52, machine_clock / 263);
     put32(h + 60, (uint32_t)s.len); put32(h + 64, (uint32_t)zn); put32(h + 68, crc32b(s.buf, s.len)); put32(h + 72, SNAP_PREV_W); put32(h + 76, SNAP_PREV_H);
     make_preview(prev, top, bottom);
@@ -167,7 +168,7 @@ const char *rt_snap_info(const char *path, SnapInfo *in) {
     if (!e) {
         static uint8_t prev[SNAP_PREV_W * SNAP_PREV_H * 3];
         memset(in, 0, sizeof *in); memcpy(in->version, h + 12, 15); in->other_format = rd32(h + 8) != SNAP_FORMAT; memcpy(in->game, h + 28, 4);
-        in->language = (int)rd32(h + 36); in->when = (int64_t)get64(h + 44); in->frames = get64(h + 52);
+        in->language = (int)rd32(h + 36); in->mods = rd32(h + 40); in->when = (int64_t)get64(h + 44); in->frames = get64(h + 52);
         if (fread(prev, 1, sizeof prev, f) == sizeof prev) for (int i = 0; i < SNAP_PREV_W * SNAP_PREV_H; i++) in->preview[i] = 0xFF000000u | prev[i * 3] << 16 | prev[i * 3 + 1] << 8 | prev[i * 3 + 2];
     }
     fclose(f); return e;

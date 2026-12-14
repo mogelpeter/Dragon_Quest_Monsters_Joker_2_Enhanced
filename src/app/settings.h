@@ -24,6 +24,7 @@ typedef struct {
     int snap_slot;              /* the snapshot slot F5 / F7 use, 1..8 */
     int snap_auto;              /* an automatic snapshot every this many minutes of play (0 = off) */
     int update_check;           /* look for a new version when the game starts */
+    char mods_off[1024];        /* mods turned off (their folder names, separated by ';'); a new mod is on */
 } Settings;
 extern Settings g_set;
 

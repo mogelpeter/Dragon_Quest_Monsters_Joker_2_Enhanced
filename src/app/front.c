@@ -7,6 +7,7 @@
 #include "machine.h"
 #include "menu.h"
 #include "panels.h"
+#include "mods.h"
 #include "cheats.h"
 #include "settings.h"
 #include <SDL3/SDL.h>
@@ -58,6 +59,9 @@ static void boot(const char *dir, const char *rom, const char *save) {
     uint16_t normal = 1; memcpy(ram + 0x3FFC40, &normal, 2);
     FILE *r = fopen(rom, "rb"); if (!r) fail("Cannot open the ROM.");
     rt_card_set_rom(r);
+    { char code[5] = { 0 }, mods[800]; memcpy(code, ram + 0x3FFE00 + 0xC, 4);      /* mods: their files over the ROM's (read once, before the game starts) */
+      snprintf(mods, sizeof mods, "%smods", base); SDL_CreateDirectory(mods);
+      if (rt_mods_scan(mods, code, APP_VERSION, g_set.mods_off)) rt_mods_apply(r); }
     wramcnt = 3;
     rt_save_init(save); atexit(rt_save_flush);                  /* also written when the runtime stops with an error */
     arm9_init(dir); arm7_init();
@@ -302,6 +306,7 @@ static void handle(int id) {
     case MI_MUTE: g_set.mute = !g_set.mute; break;
     case MI_RESET: if (ask("Reset", "Restart the game? Anything that is not saved in the game is lost.")) relaunch = 1; break;
     case MI_SHOT: screenshot(); break;
+    case MI_MODS: panel_open(&mods_panel); break;
     case MI_EXIT: running = 0; break;
     case MI_FOLDER: app_open(base[0] ? base : "."); break;
     case MI_STACKED: g_set.layout = LAYOUT_STACKED; resize = 1; break;
@@ -331,7 +336,7 @@ static void hotkey(const SDL_KeyboardEvent *k) {
     case SDL_SCANCODE_F1: handle(MI_CONTROLS); break;
     case SDL_SCANCODE_F2: handle(g_set.layout == LAYOUT_STACKED ? MI_SIDE : g_set.layout == LAYOUT_SIDE ? MI_WIDE : MI_STACKED); break;
     case SDL_SCANCODE_F3: { int i = 0; while (i < 6 && sizes[i] <= g_set.window_scale) i++; handle(MI_SIZE1 + sizes[i % 6] - 1); break; }
-    case SDL_SCANCODE_F4: handle(MI_CHEATS); break;
+    case SDL_SCANCODE_F4: handle((k->mod & SDL_KMOD_SHIFT) ? MI_MODS : MI_CHEATS); break;
     case SDL_SCANCODE_F5: handle((k->mod & SDL_KMOD_SHIFT) ? MI_SNAPS : MI_SNAP_SAVE); break;
     case SDL_SCANCODE_F6: handle(MI_UPDATE); break;
     case SDL_SCANCODE_F7: handle(MI_SNAP_LOAD); break;

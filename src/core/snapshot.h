@@ -31,6 +31,7 @@ typedef struct {
     int other_format;           /* 1 = its state is in another format than this build's: it cannot be loaded */
     char game[5];               /* CJRP / CJRE */
     int language;               /* the game's language in it */
+    uint32_t mods;              /* rt_mods_fingerprint() when it was made (0 = no mods) */
     int64_t when;               /* unix time it was made */
     uint64_t frames;            /* frames the game had run since it was started (machine clock / 263) */
     uint32_t preview[SNAP_PREV_W * SNAP_PREV_H];   /* 0xFFRRGGBB */

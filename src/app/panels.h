@@ -7,6 +7,7 @@ extern const Panel backups_panel;                   /* backups_panel.c: save bac
 extern const Panel cheats_panel;                    /* cheats_panel.c: the cheat list (F4) */
 void cheats_start(void);                            /* reads the codes of the game in memory and which are on */
 extern const Panel snap_panel;                      /* snap_panel.c: the snapshot list (Shift+F5) */
+extern const Panel mods_panel;                      /* mods_panel.c: the mods folder (Shift+F4) */
 void snap_take(int slot);                           /* slot 0..7; while the game writes its save it waits */
 void snap_load(int entry);
 void snap_quick(int load);                          /* F5 / F7: the quick slot */

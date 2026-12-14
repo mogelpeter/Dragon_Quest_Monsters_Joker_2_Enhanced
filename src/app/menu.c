@@ -39,6 +39,7 @@ static const Item items[] = {
         E,
         I(MI_SAVE_EXPORT, "&Export save file...", NULL), I(MI_SAVE_IMPORT, "&Import save file...", NULL), I(MI_BACKUPS, "Save &backups...", "F8"),
         LINE,
+        I(MI_MODS, "&Mods...", "Shift+F4"),
         I(MI_SHOT, "Save &screenshot", "F12"), I(MI_FOLDER, "&Open the game folder (saves, screenshots)", NULL),
         LINE,
         I(MI_EXIT, "E&xit", "Alt+F4"),
