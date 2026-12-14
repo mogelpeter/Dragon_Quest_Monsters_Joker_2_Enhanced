@@ -12,6 +12,7 @@ enum {
     MI_CONTROLS = 150, MI_OPEN_CONTROLS, MI_OPEN_SETTINGS, MI_ABOUT,
     MI_SAVE_EXPORT = 160, MI_SAVE_IMPORT, MI_BACKUPS,
     MI_SLOT1 = 170,                                  /* + 0..4: save slot 1..5 */
+    MI_CHEATS = 180, MI_CHEATS_OFF,
 };
 
 void menu_init(SDL_Window *win);

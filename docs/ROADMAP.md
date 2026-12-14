@@ -20,6 +20,7 @@ Last updated: 2026-12-14
 | 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
 | 10a | Window panels and controls editor | Done |
 | 10b | Save safety: protection, backups, slots, export / import | Done |
+| 10c | Cheats | Done; most codes not tried one by one |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -42,6 +43,8 @@ Last updated: 2026-12-14
 
 12. Saves: the file is written only once the game has finished writing, and a broken save never replaces a good one (it goes to `.refused`). Backups at every start and before a restore or import (F8 lists and restores, newest 20 kept), five save slots, export and import (`.sav`, DeSmuME `.dsv`).
 
+13. Cheats (F4): the community codes for both releases are built in (no copy check bypass, no Wi-Fi bypass, no backlight codes). Codes that change program code work: the changed pages run from memory in the interpreter. Verified with the money code and the instant message code, also across a soft reset.
+
 ## Not verified yet
 
 - Publishing a release, and the updater's download: the repository is private, so without signing in the download does not work yet.
@@ -50,6 +53,7 @@ Last updated: 2026-12-14
 - Saving from the game's menu: "Save" stays locked until later in the story. Writes to the save chip were only seen when the game clears a header.
 - The installer on a PC without the build tools (winget installs, SDL3 download), drag and drop, the shortcuts and the Add/Remove entry. Linux has no installer.
 - Saving from the game's own menu with the protection in place (the menu entry was not reached), and the system's file boxes for export and import.
+- The other cheat codes one by one, in battle and in the menus they change.
 - The window in use: controls, gamepad, rebound keys, sound and frame pacing were only run with dummy devices; no menu item was clicked by hand, and the message boxes and fullscreen were not seen on screen.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).

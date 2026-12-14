@@ -30,6 +30,7 @@ uint32_t a7_interp(Cpu *c, uint32_t pc);   /* the same for the ARM7 */
 
 /* ---- cpu.c ---- */
 void cpu_report(void);                     /* what ran without lifted code */
+void rt_code_patched(uint32_t a);          /* a cheat changed this main RAM byte: if it is program code, that page runs from memory now */
 void cpu_init(CpuCtx *x, const char *name, int is7, const CodeRegion *regions, int n, uint32_t entry);
 void cpu_run_slice(CpuCtx *x, unsigned nblocks);
 void cpu_fatal(CpuCtx *x, uint32_t pc, const char *why);
@@ -56,6 +57,7 @@ void rt_save_init(const char *path);     /* the save chip's contents; NULL = kep
 void rt_save_flush(void);                /* writes the save file if the game changed it (at the end; see also rt_save_frame) */
 void rt_save_frame(void);                /* once per frame: writes it once the game has finished writing the chip */
 int rt_save_idle(void);                  /* frames since the game last wrote the chip */
+int rt_program_age(void);                /* frames since the program was last loaded from the card (start, soft reset) */
 int rt_save_valid(const uint8_t *chip);  /* 1 = the 64 KiB hold a saved game with matching checksums */
 int rt_save_refused(void);               /* 1 once a broken save was kept away from the good one on disk */
 const char *rt_save_export(const char *path);   /* the chip's contents to a file; NULL or what went wrong */

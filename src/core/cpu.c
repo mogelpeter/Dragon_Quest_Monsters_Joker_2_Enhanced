@@ -91,11 +91,21 @@ void cpu_init(CpuCtx *x, const char *name, int is7, const CodeRegion *regions, i
     cpu_ctx[is7] = x;
 }
 
+/* pages of main RAM whose code a cheat changed: the lifted blocks no longer match memory there, so the interpreter runs them */
+static uint8_t patched[0x400];
+void rt_code_patched(uint32_t a) {
+    uint32_t off = a - 0x02000000u; if (off >= 0x400000u) return;
+    patched[off >> 12] = 1;
+    if ((off & 0xFFF) < 0x400 && off >= 0x1000) patched[(off >> 12) - 1] = 1;       /* a block that starts just before and runs into it */
+}
+static int is_patched(uint32_t a) { uint32_t off = (a & ~1u) - 0x02000000u; return off < 0x400000u && patched[off >> 12]; }
+
 /* the lifted block for a pc (bit0 = Thumb), or NULL */
 static ArmBlock find_block(CpuCtx *x, uint32_t pc) {
     int thumb = pc & 1, ovl = -2;
     uint32_t a = pc & ~1u;
     if (!thumb && (a & 2)) return 0;
+    if (!x->is7 && is_patched(a)) return 0;
     for (int i = 0; i < x->nregions; i++) {
         const CodeRegion *r = &x->regions[i];
         uint32_t off = a - r->base;
@@ -123,6 +133,7 @@ static int nmiss;
 static void note_miss(CpuCtx *x, uint32_t pc) {
     int ovl = !x->is7 && rt_in_overlay_area(pc & ~1u) ? rt_overlay() : -1;   /* the program itself is -1 whatever is loaded */
     if (ovl == 2) return;                                        /* never lifted: it decrypts its own code while running */
+    if (!x->is7 && is_patched(pc)) return;                       /* changed by a cheat: not a gap in the lifter */
     for (int i = 0; i < nmiss; i++) if (miss[i].pc == pc && miss[i].cpu == x->is7) return;
     if (nmiss < 64) { miss[nmiss].pc = pc; miss[nmiss].cpu = (int8_t)x->is7; miss[nmiss].overlay = (int8_t)ovl; nmiss++; }
 }

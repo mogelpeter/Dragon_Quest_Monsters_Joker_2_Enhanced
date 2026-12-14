@@ -180,8 +180,13 @@ void rt_card_set_rom(FILE *f) { rom_file = f; }
 /* The firmware puts the ARM9 program into memory as it is stored on the card, packed, and the start code unpacks it. That has to be so
    here too: a soft reset reads the program from the card again and unpacks it with the same code, which only does so while the "packed"
    mark in the first 16 KiB (not read again) is still set. The lifted code matches the unpacked program. */
+/* The start code unpacks the program over itself in memory (at the start and after a soft reset): until it is done, nothing else may write
+   there. rt_program_age: frames since the program was last put or read into memory. */
+static uint64_t program_clock;
+int rt_program_age(void) { return (int)((machine_clock - program_clock) / 263); }
 void rt_card_load_program(void) {
     if (!rom_file) return;
+    program_clock = machine_clock;
     uint32_t off, addr, size; memcpy(&off, ram + 0x3FFE20, 4); memcpy(&addr, ram + 0x3FFE28, 4); memcpy(&size, ram + 0x3FFE2C, 4);
     if (addr < 0x02000000u || addr >= 0x02400000u || size > 0x02400000u - addr) return;
     if (fseek(rom_file, (long)off, SEEK_SET) || fread(ram + (addr - 0x02000000u), 1, size, rom_file) != size) fprintf(stderr, "[card] cannot read the program from the ROM\n");
@@ -210,6 +215,8 @@ void card_ctrl_write(int cpu, uint32_t ctrl) {
     memset(card_buf, 0xFF, sizeof card_buf);
     if (cmd[0] == 0xB7 || cmd[0] == 0xB9) {
         uint32_t addr = ((uint32_t)cmd[1] << 24) | ((uint32_t)cmd[2] << 16) | ((uint32_t)cmd[3] << 8) | cmd[4];
+        { uint32_t off, size; memcpy(&off, ram + 0x3FFE20, 4); memcpy(&size, ram + 0x3FFE2C, 4);       /* a soft reset reads the program again */
+          if (addr >= 0x8000 && addr - off < size) program_clock = machine_clock; }
         if (addr < 0x8000) addr = 0x8000 + (addr & 0x1FF);           /* normal-mode reads below 0x8000 are redirected */
         { static int lg = -1; if (lg < 0) lg = getenv("DQM_CARDLOG") != NULL; if (lg) fprintf(stderr, "[card] cpu%d read %08X len %X clock %llu\n", cpu, addr, len, (unsigned long long)machine_clock); }
         if (rom_file && len) {
@@ -235,7 +242,7 @@ static uint8_t eeprom[EE_SIZE]; static const char *ee_path;
 static uint16_t aux_cnt; static uint8_t aux_out;
 static int ee_step; static uint8_t ee_cmd, ee_wel; static uint32_t ee_addr; static int ee_dirty;
 
-static int ee_idle = 1000000, ee_disk_good, ee_refused;
+static uint64_t ee_write_clock; static int ee_written, ee_disk_good, ee_refused;
 
 /* the game's save (docs/ANALYSIS.md): "SYN", sizes, a sum of the data's words and a sum of the header */
 static uint32_t words(const uint8_t *p, uint32_t n) { uint32_t s = 0, v; for (uint32_t i = 0; i + 4 <= n; i += 4) { memcpy(&v, p + i, 4); s += v; } return s; }
@@ -275,11 +282,10 @@ void rt_save_flush(void) {
     if (!write_atomic(ee_path, eeprom, EE_SIZE)) return;
     ee_disk_good = rt_save_valid(eeprom); ee_dirty = 0;
 }
+int rt_save_idle(void) { return ee_written ? (int)((machine_clock - ee_write_clock) / 263) : 1000000; }
 void rt_save_frame(void) {
-    if (ee_idle < 1000000) ee_idle++;
-    if (ee_idle >= 30) rt_save_flush();                          /* not while the game is writing: the file never holds half a save */
+    if (rt_save_idle() >= 30) rt_save_flush();                   /* not while the game is writing: the file never holds half a save */
 }
-int rt_save_idle(void) { return ee_idle; }
 int rt_save_refused(void) { return ee_refused; }
 const char *rt_save_export(const char *path) {
     rt_save_flush(); return write_atomic(path, eeprom, EE_SIZE) ? NULL : "The file could not be written.";
@@ -322,7 +328,7 @@ static uint8_t ee_byte(uint8_t in, int last) {
     else if (ee_cmd == 0x03 || ee_cmd == 0x02) {
         if (ee_step <= 2) { ee_addr = (ee_addr << 8) | in; ee_step++; }
         else if (ee_cmd == 0x03) { out = eeprom[ee_addr & (EE_SIZE - 1)]; ee_addr++; }
-        else if (ee_wel) { uint32_t pg = ee_addr & ~0x7Fu; eeprom[ee_addr & (EE_SIZE - 1)] = in; ee_addr = pg | ((ee_addr + 1) & 0x7F); ee_dirty = 1; ee_idle = 0; }
+        else if (ee_wel) { uint32_t pg = ee_addr & ~0x7Fu; eeprom[ee_addr & (EE_SIZE - 1)] = in; ee_addr = pg | ((ee_addr + 1) & 0x7F); ee_dirty = 1; ee_written = 1; ee_write_clock = machine_clock; }
     }
     if (last) { if (ee_cmd == 0x02) ee_wel = 0; ee_step = 0; }
     return out;

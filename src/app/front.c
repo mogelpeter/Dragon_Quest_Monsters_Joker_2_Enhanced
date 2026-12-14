@@ -7,6 +7,7 @@
 #include "machine.h"
 #include "menu.h"
 #include "panels.h"
+#include "cheats.h"
 #include "settings.h"
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -231,6 +232,8 @@ static void handle(int id) {
     case MI_SAVE_EXPORT: save_export(); break;
     case MI_SAVE_IMPORT: save_import(); break;
     case MI_BACKUPS: panel_open(&backups_panel); break;
+    case MI_CHEATS: panel_open(&cheats_panel); break;
+    case MI_CHEATS_OFF: cheats_all_off(); notice("Cheats", "All cheats are off. Program changes made by them last until the game is reset."); break;
     case MI_PAUSE: paused = !paused; break;
     case MI_TURBO: turbo = !turbo; break;
     case MI_MUTE: g_set.mute = !g_set.mute; break;
@@ -265,6 +268,7 @@ static void hotkey(const SDL_KeyboardEvent *k) {
     case SDL_SCANCODE_F1: handle(MI_CONTROLS); break;
     case SDL_SCANCODE_F2: handle(g_set.side_by_side ? MI_STACKED : MI_SIDE); break;
     case SDL_SCANCODE_F3: { int i = 0; while (i < 6 && sizes[i] <= g_set.window_scale) i++; handle(MI_SIZE1 + sizes[i % 6] - 1); break; }
+    case SDL_SCANCODE_F4: handle(MI_CHEATS); break;
     case SDL_SCANCODE_F8: handle(MI_BACKUPS); break;
     case SDL_SCANCODE_F9: handle(MI_SWAP); break;
     case SDL_SCANCODE_F11: handle(MI_FULL); break;
@@ -299,6 +303,7 @@ int main(int argc, char **argv) {
     rt_language = !eu ? 1 : g_set.language ? g_set.language : system_language();
     boot(dir, rom, save);
     backup_make("start");
+    cheats_start();
 
     int lw, lh; layout_size(&lw, &lh);
     if (!SDL_CreateWindowAndRenderer(APP_TITLE " v" APP_VERSION, lw * g_set.window_scale, lh * g_set.window_scale, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
@@ -346,7 +351,7 @@ int main(int argc, char **argv) {
         unsigned m = panel_active() ? 0 : keys_now(); host_keys = (uint16_t)(m & 0x3FF); host_ext = (uint16_t)(m >> 10);
         touch_update(); if (panel_active()) touch_down = 0;
         if (!limit) tick++;
-        if (!idle) { run_frame(); frame++; fps_n++; rt_save_frame(); }
+        if (!idle) { run_frame(); frame++; fps_n++; rt_save_frame(); cheats_apply(); }
         if (rt_save_refused()) { static int told; if (!told && !panel_active()) { told = 1;
             ask_open("Your save was protected", "The game wrote a save that came out broken, so it was not written over your save file: the last good save on disk is kept.\n\nThis can come from a cheat: turn cheats off. The refused save is kept as a .refused file.", "OK", NULL, 0, NULL, 0); } }
         audio_pump(idle || fast);
