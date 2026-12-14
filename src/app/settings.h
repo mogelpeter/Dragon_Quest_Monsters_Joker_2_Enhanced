@@ -13,6 +13,7 @@ typedef struct {
     int show_fps;
     int pause_unfocused;        /* pause while the window is in the background */
     int language;               /* 0 = the system's, 1 English, 2 French, 3 German, 4 Italian, 5 Spanish */
+    int save_slot;              /* 1..5: dqm.sav, dqm-slot2.sav ... */
 } Settings;
 extern Settings g_set;
 

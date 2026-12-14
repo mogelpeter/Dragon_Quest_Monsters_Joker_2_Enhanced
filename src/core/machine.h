@@ -53,7 +53,13 @@ uint32_t ipc_fifo_recv(int cpu);
 uint32_t auxspi_read(int cpu, uint32_t off, int size);
 void auxspi_write(int cpu, uint32_t off, uint32_t v, int size);
 void rt_save_init(const char *path);     /* the save chip's contents; NULL = kept in memory only */
-void rt_save_flush(void);                /* writes the save file if the game changed it */
+void rt_save_flush(void);                /* writes the save file if the game changed it (at the end; see also rt_save_frame) */
+void rt_save_frame(void);                /* once per frame: writes it once the game has finished writing the chip */
+int rt_save_idle(void);                  /* frames since the game last wrote the chip */
+int rt_save_valid(const uint8_t *chip);  /* 1 = the 64 KiB hold a saved game with matching checksums */
+int rt_save_refused(void);               /* 1 once a broken save was kept away from the good one on disk */
+const char *rt_save_export(const char *path);   /* the chip's contents to a file; NULL or what went wrong */
+const char *rt_save_import(const char *path);   /* replaces the save (the old one becomes .bak), the game has to be started again */
 void machine_tick(void);                 /* once per scanline: VBlank/HBlank/VCount IRQs, timers */
 void dma_write_hook(int cpu, uint32_t off, int size);   /* call after a DMA register write */
 void dma_card_trigger(int cpu, uint32_t words);

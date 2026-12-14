@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <dwmapi.h>
 #include <shellapi.h>
+#include <commdlg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +27,11 @@ static const Item items[] = {
             I(MI_LANG0, "&Like this computer", NULL), LINE, I(MI_LANG0 + 1, "&English", NULL), I(MI_LANG0 + 2, "&Fran\xc3\xa7" "ais", NULL), I(MI_LANG0 + 3, "&Deutsch", NULL),
             I(MI_LANG0 + 4, "&Italiano", NULL), I(MI_LANG0 + 5, "E&spa\xc3\xb1ol", NULL),
         E,
+        LINE,
+        S("Save s&lot"),
+            I(MI_SLOT1, "Slot &1", NULL), I(MI_SLOT1 + 1, "Slot &2", NULL), I(MI_SLOT1 + 2, "Slot &3", NULL), I(MI_SLOT1 + 3, "Slot &4", NULL), I(MI_SLOT1 + 4, "Slot &5", NULL),
+        E,
+        I(MI_SAVE_EXPORT, "&Export save file...", NULL), I(MI_SAVE_IMPORT, "&Import save file...", NULL), I(MI_BACKUPS, "Save &backups...", "F8"),
         LINE,
         I(MI_SHOT, "Save &screenshot", "F12"), I(MI_FOLDER, "&Open the game folder (saves, screenshots)", NULL),
         LINE,
@@ -151,6 +157,14 @@ void menu_open_path(const char *path) { wchar_t w[1024]; ShellExecuteW(NULL, L"o
 void menu_message(const char *title, const char *text) { wchar_t a[200], b[1600]; MessageBoxW(g_hwnd, widen(text, b, 1600), widen(title, a, 200), MB_OK | MB_ICONINFORMATION); }
 int menu_confirm(const char *title, const char *text) {
     wchar_t a[200], b[800]; return MessageBoxW(g_hwnd, widen(text, b, 800), widen(title, a, 200), MB_YESNO | MB_ICONQUESTION) == IDYES;
+}
+int menu_pick_file(int save, const char *title, const char *def_name, char *out, size_t n) {
+    wchar_t file[1024] = L"", t[200]; if (def_name) widen(def_name, file, 1024);
+    OPENFILENAMEW o = { sizeof o }; o.hwndOwner = g_hwnd; o.lpstrFilter = L"Save files (*.sav;*.dsv)\0*.sav;*.dsv\0All files\0*.*\0";
+    o.lpstrFile = file; o.nMaxFile = 1024; o.lpstrTitle = widen(title, t, 200); o.lpstrDefExt = L"sav";
+    o.Flags = OFN_NOCHANGEDIR | OFN_EXPLORER | (save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST);
+    if (!(save ? GetSaveFileNameW(&o) : GetOpenFileNameW(&o))) return 0;
+    return WideCharToMultiByte(CP_UTF8, 0, file, -1, out, (int)n, NULL, NULL) > 0;
 }
 void menu_relaunch(void) {
     STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi;

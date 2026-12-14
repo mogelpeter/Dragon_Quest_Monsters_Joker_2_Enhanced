@@ -48,6 +48,8 @@ Needs Rust, LLVM clang and, for the window, the SDL3 VC development package (`SD
 
 These are the defaults; keys and buttons can be changed in the game (Help > Controls, F1) or in `controls.ini`.
 
-P pauses, holding Tab fast-forwards, M mutes, F2 changes the layout, F3 the window size, F9 swaps the screens, F11 switches fullscreen, F12 takes a screenshot, Ctrl+R resets.
+P pauses, holding Tab fast-forwards, M mutes, F2 changes the layout, F3 the window size, F9 swaps the screens, F11 switches fullscreen, F12 takes a screenshot, F8 lists the save backups, Ctrl+R resets.
+
+Your save is `dqm.sav` (slots 2 to 5: `dqm-slot2.sav` ...). A backup goes to `backups\` at every start.
 
 The ROM and everything made from it are never part of this repository. You need a dump of **your own** cartridge.

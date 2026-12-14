@@ -235,23 +235,71 @@ static uint8_t eeprom[EE_SIZE]; static const char *ee_path;
 static uint16_t aux_cnt; static uint8_t aux_out;
 static int ee_step; static uint8_t ee_cmd, ee_wel; static uint32_t ee_addr; static int ee_dirty;
 
+static int ee_idle = 1000000, ee_disk_good, ee_refused;
+
+/* the game's save (docs/ANALYSIS.md): "SYN", sizes, a sum of the data's words and a sum of the header */
+static uint32_t words(const uint8_t *p, uint32_t n) { uint32_t s = 0, v; for (uint32_t i = 0; i + 4 <= n; i += 4) { memcpy(&v, p + i, 4); s += v; } return s; }
+int rt_save_valid(const uint8_t *c) {
+    uint32_t len, data_sum, head_sum;
+    if (memcmp(c, "SYN", 4)) return 0;
+    memcpy(&len, c + 8, 4); memcpy(&data_sum, c + 0x88, 4); memcpy(&head_sum, c + 0x8C, 4);
+    return len >= 0x90 && len <= EE_SIZE && !(len & 3) && head_sum == words(c, 0x8C) && data_sum == words(c + 0x90, len - 0x90);
+}
+/* written under a temporary name and then put in place, so a crash or a full disk never leaves a cut-off save */
+static int write_atomic(const char *path, const uint8_t *d, size_t n) {
+    char tmp[1100]; snprintf(tmp, sizeof tmp, "%s.tmp", path);
+    FILE *f = fopen(tmp, "wb"); if (!f) return 0;
+    int ok = fwrite(d, 1, n, f) == n && fflush(f) == 0; ok &= fclose(f) == 0;
+    if (!ok) { remove(tmp); return 0; }
+#ifdef _WIN32
+    if (!MoveFileExA(tmp, path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) { remove(tmp); return 0; }
+#else
+    if (rename(tmp, path)) { remove(tmp); return 0; }
+#endif
+    return 1;
+}
 void rt_save_init(const char *path) {
     memset(eeprom, 0xFF, sizeof eeprom); ee_path = path; ee_dirty = 0;
     if (path) { FILE *f = fopen(path, "rb"); if (f) { if (fread(eeprom, 1, EE_SIZE, f) == 0) {} fclose(f); } }
+    ee_disk_good = rt_save_valid(eeprom);
 }
-/* written under a temporary name and then put in place, so a crash or a full disk never leaves a cut-off save */
+/* A picture of the chip that would replace a good save on disk with a broken one (a cheat or a bug wrote nonsense into it) is not written:
+   the file is kept and the picture goes to <save>.refused. A header the game cleared itself (corrupted log, New Game) is written as it is. */
 void rt_save_flush(void) {
     if (!ee_path || !ee_dirty) return;
-    char tmp[1100]; snprintf(tmp, sizeof tmp, "%s.tmp", ee_path);
-    FILE *f = fopen(tmp, "wb"); if (!f) return;
-    int ok = fwrite(eeprom, 1, EE_SIZE, f) == EE_SIZE && fflush(f) == 0; ok &= fclose(f) == 0;
-    if (!ok) { remove(tmp); return; }
-#ifdef _WIN32
-    if (!MoveFileExA(tmp, ee_path, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) { remove(tmp); return; }
-#else
-    if (rename(tmp, ee_path)) { remove(tmp); return; }
-#endif
-    ee_dirty = 0;
+    if (ee_disk_good && !memcmp(eeprom, "SYN", 4) && !rt_save_valid(eeprom)) {
+        char r[1100]; snprintf(r, sizeof r, "%s.refused", ee_path); write_atomic(r, eeprom, EE_SIZE);
+        if (!ee_refused) fprintf(stderr, "[save] refused to overwrite the save with a broken one (kept the one on disk, the new one is in %s)\n", r);
+        ee_refused = 1; ee_dirty = 0; return;
+    }
+    if (!write_atomic(ee_path, eeprom, EE_SIZE)) return;
+    ee_disk_good = rt_save_valid(eeprom); ee_dirty = 0;
+}
+void rt_save_frame(void) {
+    if (ee_idle < 1000000) ee_idle++;
+    if (ee_idle >= 30) rt_save_flush();                          /* not while the game is writing: the file never holds half a save */
+}
+int rt_save_idle(void) { return ee_idle; }
+int rt_save_refused(void) { return ee_refused; }
+const char *rt_save_export(const char *path) {
+    rt_save_flush(); return write_atomic(path, eeprom, EE_SIZE) ? NULL : "The file could not be written.";
+}
+/* a .sav is the raw 64 KiB; DeSmuME's .dsv (raw + a footer) is accepted too */
+const char *rt_save_import(const char *path) {
+    static uint8_t buf[EE_SIZE + 4096];
+    FILE *f = fopen(path, "rb"); if (!f) return "The file cannot be opened.";
+    size_t n = fread(buf, 1, sizeof buf, f); fclose(f);
+    if (n != EE_SIZE && !(n > EE_SIZE && n <= EE_SIZE + 512)) return "This is not a save file of this game (a .sav is exactly 64 KiB).";
+    if (!rt_save_valid(buf)) return "This file holds no valid save of this game (its checksums do not match). Your save was not changed.";
+    if (!ee_path) return "There is no save file.";
+    rt_save_flush();
+    if (ee_disk_good) {
+        char bak[1100]; snprintf(bak, sizeof bak, "%s.bak", ee_path);
+        static uint8_t cur[EE_SIZE]; FILE *old = fopen(ee_path, "rb");
+        if (old) { size_t m = fread(cur, 1, EE_SIZE, old); fclose(old); if (m == EE_SIZE) write_atomic(bak, cur, m); }
+    }
+    if (!write_atomic(ee_path, buf, EE_SIZE)) return "The save could not be written.";
+    memcpy(eeprom, buf, EE_SIZE); ee_dirty = 0; ee_disk_good = 1; return NULL;
 }
 /* DQM_SPILOG=1: each transaction (chip select held) as the bytes sent, to find out which chip the game expects */
 static void spi_log(uint8_t in, int last) {
@@ -274,7 +322,7 @@ static uint8_t ee_byte(uint8_t in, int last) {
     else if (ee_cmd == 0x03 || ee_cmd == 0x02) {
         if (ee_step <= 2) { ee_addr = (ee_addr << 8) | in; ee_step++; }
         else if (ee_cmd == 0x03) { out = eeprom[ee_addr & (EE_SIZE - 1)]; ee_addr++; }
-        else if (ee_wel) { uint32_t pg = ee_addr & ~0x7Fu; eeprom[ee_addr & (EE_SIZE - 1)] = in; ee_addr = pg | ((ee_addr + 1) & 0x7F); ee_dirty = 1; }
+        else if (ee_wel) { uint32_t pg = ee_addr & ~0x7Fu; eeprom[ee_addr & (EE_SIZE - 1)] = in; ee_addr = pg | ((ee_addr + 1) & 0x7F); ee_dirty = 1; ee_idle = 0; }
     }
     if (last) { if (ee_cmd == 0x02) ee_wel = 0; ee_step = 0; }
     return out;

@@ -19,6 +19,7 @@ Last updated: 2026-12-14
 | 8c | USA release | Done as far as the European one |
 | 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
 | 10a | Window panels and controls editor | Done |
+| 10b | Save safety: protection, backups, slots, export / import | Done |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -39,6 +40,8 @@ Last updated: 2026-12-14
 
 11. In-window panels (DQ-style, keyboard, gamepad, mouse) and the controls editor (F1): every DS button gets a key and a gamepad button, written to `controls.ini`.
 
+12. Saves: the file is written only once the game has finished writing, and a broken save never replaces a good one (it goes to `.refused`). Backups at every start and before a restore or import (F8 lists and restores, newest 20 kept), five save slots, export and import (`.sav`, DeSmuME `.dsv`).
+
 ## Not verified yet
 
 - Publishing a release, and the updater's download: the repository is private, so without signing in the download does not work yet.
@@ -46,6 +49,7 @@ Last updated: 2026-12-14
 - Anything after the first walk through the airship (cargo hold, passenger deck, monster pen). The game's card check at the start passes; the later story part where others report that a failed check shows (airship) has not been reached, nor has a repeat of the check been seen.
 - Saving from the game's menu: "Save" stays locked until later in the story. Writes to the save chip were only seen when the game clears a header.
 - The installer on a PC without the build tools (winget installs, SDL3 download), drag and drop, the shortcuts and the Add/Remove entry. Linux has no installer.
+- Saving from the game's own menu with the protection in place (the menu entry was not reached), and the system's file boxes for export and import.
 - The window in use: controls, gamepad, rebound keys, sound and frame pacing were only run with dummy devices; no menu item was clicked by hand, and the message boxes and fullscreen were not seen on screen.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).

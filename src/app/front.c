@@ -23,7 +23,12 @@ static SDL_Gamepad *pad;
 static SDL_AudioStream *astream;
 static char base[700];                                            /* folder of settings.ini, controls.ini and screenshots */
 static int running = 1, paused, turbo, focused = 1, relaunch, swallow, headless;
+static char savefile_path[800];
 static int eu = 1;                                                /* the European release has the game in five languages, the USA one in English only */
+
+const char *app_base(void) { return base; }
+const char *app_save(void) { return savefile_path; }
+void app_restart(void) { relaunch = 1; running = 0; }
 
 static void fail(const char *msg) { fprintf(stderr, "%s\n", msg); if (!headless) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, APP_TITLE, msg, win); exit(2); }
 
@@ -176,6 +181,7 @@ static void sync_menu(void) {
     menu_check(MI_STACKED, !g_set.side_by_side); menu_check(MI_SIDE, g_set.side_by_side); menu_check(MI_SWAP, g_set.swap_screens);
     menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
     menu_check(MI_FPS, g_set.show_fps); menu_check(MI_PAUSE_BG, g_set.pause_unfocused);
+    for (int i = 0; i < 5; i++) menu_check(MI_SLOT1 + i, g_set.save_slot == i + 1);
 }
 
 static void set_fullscreen(void) {
@@ -184,6 +190,27 @@ static void set_fullscreen(void) {
     if (!g_set.fullscreen) apply_layout();
 }
 static int ask(const char *title, const char *text) { swallow = 1; return headless || menu_confirm(title, text); }
+
+/* a file chosen by the player; DQM_PICK (tests) answers for the system's box */
+static int pick(int save, const char *title, const char *def_name, char *out, size_t n) {
+    swallow = 1;
+    if (headless) { const char *p = getenv("DQM_PICK"); if (p) snprintf(out, n, "%s", p); return p != NULL; }
+    return menu_pick_file(save, title, def_name, out, n);
+}
+static void save_export(void) {
+    char out[1024], def[64]; time_t now = time(NULL); strftime(def, sizeof def, "dqm-save-%Y%m%d.sav", localtime(&now));
+    if (!pick(1, "Export the save file", def, out, sizeof out)) return;
+    const char *e = rt_save_export(out);
+    ask_open("Export save file", e ? e : "The save file was exported. It holds what was last saved in the game.", "OK", NULL, 0, NULL, 0);
+}
+static void save_import(void) {
+    char in[1024];
+    if (!pick(0, "Import a save file", NULL, in, sizeof in)) return;
+    if (!ask("Import save file", "Replace your current save with this file? The current save is backed up first, and the game starts again.")) return;
+    backup_make("before-import");
+    const char *e = rt_save_import(in);
+    if (e) ask_open("Import save file", e, "OK", NULL, 0, NULL, 0); else app_restart();
+}
 
 static void handle(int id) {
     char path[800];
@@ -195,7 +222,15 @@ static void handle(int id) {
             g_set.language = id - MI_LANG0;                      /* read by the game when it starts */
             if (ask("Language", "The game takes the new language when it starts. Start it again now?\nAnything that is not saved in the game is lost.")) relaunch = 1;
         }
+    } else if (id >= MI_SLOT1 && id < MI_SLOT1 + 5) {
+        if (g_set.save_slot != id - MI_SLOT1 + 1) {
+            char m[300]; snprintf(m, sizeof m, "Play save slot %d? The game starts again.\nAnything that is not saved in the game is lost.", id - MI_SLOT1 + 1);
+            if (ask("Save slot", m)) { g_set.save_slot = id - MI_SLOT1 + 1; relaunch = 1; }
+        }
     } else switch (id) {
+    case MI_SAVE_EXPORT: save_export(); break;
+    case MI_SAVE_IMPORT: save_import(); break;
+    case MI_BACKUPS: panel_open(&backups_panel); break;
     case MI_PAUSE: paused = !paused; break;
     case MI_TURBO: turbo = !turbo; break;
     case MI_MUTE: g_set.mute = !g_set.mute; break;
@@ -230,6 +265,7 @@ static void hotkey(const SDL_KeyboardEvent *k) {
     case SDL_SCANCODE_F1: handle(MI_CONTROLS); break;
     case SDL_SCANCODE_F2: handle(g_set.side_by_side ? MI_STACKED : MI_SIDE); break;
     case SDL_SCANCODE_F3: { int i = 0; while (i < 6 && sizes[i] <= g_set.window_scale) i++; handle(MI_SIZE1 + sizes[i % 6] - 1); break; }
+    case SDL_SCANCODE_F8: handle(MI_BACKUPS); break;
     case SDL_SCANCODE_F9: handle(MI_SWAP); break;
     case SDL_SCANCODE_F11: handle(MI_FULL); break;
     case SDL_SCANCODE_F12: handle(MI_SHOT); break;
@@ -253,9 +289,16 @@ int main(int argc, char **argv) {
         find_rom(root, dir, rom, sizeof rom);
     }
     settings_load(base); controls_load(base);
+    if (g_set.save_slot > 1) {                                   /* slot 2..5: <name>-slotN.sav next to the slot 1 file */
+        char *dot = strrchr(save, '.'); if (dot && (strchr(dot, '/') || strchr(dot, '\\'))) dot = NULL;
+        char ext[40]; snprintf(ext, sizeof ext, "%s", dot ? dot : ".sav"); if (dot) *dot = 0;
+        size_t len = strlen(save); snprintf(save + len, sizeof save - len, "-slot%d%s", g_set.save_slot, ext);
+    }
+    snprintf(savefile_path, sizeof savefile_path, "%s", save);
     { char path[900], code[5]; snprintf(path, sizeof path, "%s/header.bin", dir); game_code(path, code); eu = !strcmp(code, "CJRP"); }
     rt_language = !eu ? 1 : g_set.language ? g_set.language : system_language();
     boot(dir, rom, save);
+    backup_make("start");
 
     int lw, lh; layout_size(&lw, &lh);
     if (!SDL_CreateWindowAndRenderer(APP_TITLE " v" APP_VERSION, lw * g_set.window_scale, lh * g_set.window_scale, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
@@ -303,7 +346,9 @@ int main(int argc, char **argv) {
         unsigned m = panel_active() ? 0 : keys_now(); host_keys = (uint16_t)(m & 0x3FF); host_ext = (uint16_t)(m >> 10);
         touch_update(); if (panel_active()) touch_down = 0;
         if (!limit) tick++;
-        if (!idle) { run_frame(); frame++; fps_n++; if (frame % 60 == 0) rt_save_flush(); }
+        if (!idle) { run_frame(); frame++; fps_n++; rt_save_frame(); }
+        if (rt_save_refused()) { static int told; if (!told && !panel_active()) { told = 1;
+            ask_open("Your save was protected", "The game wrote a save that came out broken, so it was not written over your save file: the last good save on disk is kept.\n\nThis can come from a cheat: turn cheats off. The refused save is kept as a .refused file.", "OK", NULL, 0, NULL, 0); } }
         audio_pump(idle || fast);
         draw();
         panel_draw();

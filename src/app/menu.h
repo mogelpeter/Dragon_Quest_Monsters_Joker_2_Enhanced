@@ -10,6 +10,8 @@ enum {
     MI_SIZE1 = 130,                                 /* + scale - 1 */
     MI_LANG0 = 140,                                 /* + Settings.language: the system's, English, French, German, Italian, Spanish */
     MI_CONTROLS = 150, MI_OPEN_CONTROLS, MI_OPEN_SETTINGS, MI_ABOUT,
+    MI_SAVE_EXPORT = 160, MI_SAVE_IMPORT, MI_BACKUPS,
+    MI_SLOT1 = 170,                                  /* + 0..4: save slot 1..5 */
 };
 
 void menu_init(SDL_Window *win);
@@ -20,4 +22,5 @@ int menu_poll(void);                                /* the next chosen item id, 
 void menu_open_path(const char *path);              /* opens a folder or file with the shell */
 void menu_message(const char *title, const char *text);
 int menu_confirm(const char *title, const char *text);   /* Yes / No box: 1 = yes */
+int menu_pick_file(int save, const char *title, const char *def_name, char *out, size_t n);   /* the system's open / save box for .sav files: 1 = chosen */
 void menu_relaunch(void);                           /* starts this program again, with the same command line and output */
