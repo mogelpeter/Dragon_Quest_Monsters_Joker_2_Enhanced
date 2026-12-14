@@ -4,11 +4,16 @@
 
 **The Nintendo DS game as a native program for your PC, built from your own cartridge dump.**
 
+[![Release](https://img.shields.io/github/v/release/mogelpeter/Dragon_Quest_Monsters_Joker_2_Enhanced?style=flat-square&color=2b6cb0&include_prereleases)](https://github.com/mogelpeter/Dragon_Quest_Monsters_Joker_2_Enhanced/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/mogelpeter/Dragon_Quest_Monsters_Joker_2_Enhanced/total?style=flat-square&color=2f855a)](https://github.com/mogelpeter/Dragon_Quest_Monsters_Joker_2_Enhanced/releases)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-718096?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-4a5568?style=flat-square)](#install-windows)
 [![Status](https://img.shields.io/badge/status-early%20development-b7791f?style=flat-square)](docs/ROADMAP.md)
 [![Written in](https://img.shields.io/badge/written%20in-Rust%20%2B%20C-b7791f?style=flat-square)](#how-it-works)
+[![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/Vb48qwrg9B)
+[![Discord user](https://img.shields.io/badge/Discord-%40mogelpeter-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/Vb48qwrg9B)
 
-[Status](#status) &nbsp;|&nbsp; [How it works](#how-it-works) &nbsp;|&nbsp; [Analysis](docs/ANALYSIS.md) &nbsp;|&nbsp; [Roadmap](docs/ROADMAP.md)
+[Download](https://github.com/mogelpeter/Dragon_Quest_Monsters_Joker_2_Enhanced/releases/latest) &nbsp;|&nbsp; [Install](#install-windows) &nbsp;|&nbsp; [Status](#status) &nbsp;|&nbsp; [How it works](#how-it-works) &nbsp;|&nbsp; [Analysis](docs/ANALYSIS.md) &nbsp;|&nbsp; [Roadmap](docs/ROADMAP.md)
 
 </div>
 
