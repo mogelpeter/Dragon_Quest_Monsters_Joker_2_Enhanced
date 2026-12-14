@@ -32,7 +32,6 @@ void report_bug(void);                              /* makes the report zip and 
 /* ---- update.c ---- */
 void update_start(int auto_check);                  /* asks GitHub for a newer release (quiet when there is none or no answer) */
 void update_frame(void);                            /* once per pass of the main loop: follows a running update */
-void update_stop(void);                             /* before the program ends: waits for the request to GitHub */
 void update_ask(void);                              /* from the menu or F6 */
 void update_draw(void);                             /* the strip: update available, or its progress */
 int update_click(float x, float y);                 /* 1 = the click belonged to the strip */
