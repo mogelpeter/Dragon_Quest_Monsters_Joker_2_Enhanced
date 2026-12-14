@@ -199,6 +199,7 @@ int rt_snap_load(const char *path, const char *version, char *msg, size_t msg_n)
     }
     rt_language = (int)rd32(h + 36);
     gx_after_load();
+    rt_text_reset();                                                         /* HD text: letters are known again once the game redraws them */
     free(z); free(raw); free(cur.buf);
     msg[0] = 0; return 0;
 #undef FAIL

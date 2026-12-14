@@ -1,0 +1,8 @@
+[package]
+name = "dqmpack"
+version = "0.1.0"
+edition = "2021"
+description = "Unpacks the game's texts, battle tables and pictures for editing and packs them back into a mod"
+license = "GPL-3.0-or-later"
+
+[dependencies]

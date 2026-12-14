@@ -13,3 +13,8 @@ of Nintendo.
 Included third-party code:
 - src/third_party/stb_truetype.h: public domain / MIT (Sean Barrett and contributors), https://github.com/nothings/stb. Both of its alternatives are compatible
   with the GPL.
+
+tools/dqmpack is our own code. What it knows about the game's file formats (ASH, FPK, the character table, the script instructions,
+the table sizes) comes from public fan work, with thanks: https://github.com/CerisWhite/DQMJ2Pro_Translation and
+https://github.com/YggdrasziI/dqmj2-decomp; enemy stat offsets from https://github.com/Wire0n-misc/dqmj2-randomizer. No code or data
+of theirs is included.

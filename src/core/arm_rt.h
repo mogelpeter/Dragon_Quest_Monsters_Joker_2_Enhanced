@@ -129,4 +129,5 @@ uint32_t rt_mrc(Cpu *c, int cp, int op1, int crn, int crm, int op2);
 void rt_mrc15_flags(Cpu *c, int cp, int op1, int crn, int crm, int op2);
 void rt_mcr(Cpu *c, int cp, int op1, int crn, int crm, int op2, uint32_t v);
 void rt_swi(Cpu *c, uint32_t num);
+void rt_glyph_char(Cpu *c); void rt_glyph_hook(Cpu *c); void rt_glyph_done(Cpu *c); void rt_text_copy_hook(Cpu *c);   /* HD text (text.c), called by hooked blocks */
 uint32_t rt_undefined(Cpu *c, uint32_t addr, uint32_t word);   /* an instruction the lifter does not know: returns the next pc */

@@ -265,6 +265,14 @@ fn emit(cpu: &str, mods: &[Module], out: &Path) {
                     addrs.push(k.1);
                     let word = if l.len == 4 { format!("{:08X}", m.word(k.1).unwrap_or(0)) } else { format!("{:04X}", m.half(k.1).unwrap()) };
                     writeln!(body, "L_{:08X}: ; /* {word} */", k.1).unwrap();
+                    // HD text (src/core/text.c): the entry of "draw a character", of the glyph blit under it, its one full return, and the general
+                    // copy routine (ARM9 program only, the same addresses in both releases; the instruction is checked)
+                    if m.name == "arm9" && !thumb {
+                        for (at, w, call) in [(0x0208_57DC, 0xE92D_41F0, "rt_glyph_char"), (0x0208_5644, 0xE92D_4FF0, "rt_glyph_hook"),
+                                              (0x0208_57D8, 0xE8BD_8FF0, "rt_glyph_done"), (0x0200_8E0C, 0xE352_0000, "rt_text_copy_hook")] {
+                            if k.1 == at && m.word(at) == Some(w) { writeln!(body, "  {call}(c);").unwrap(); }
+                        }
+                    }
                     body.push_str(&l.code);
                     if l.ends { break; }
                     k = (thumb, k.1 + l.len);

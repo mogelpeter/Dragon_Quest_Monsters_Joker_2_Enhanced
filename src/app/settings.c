@@ -13,7 +13,7 @@ static const struct { const char *key; int *v, min, max; } numbers[] = {
     { "swap_screens", &g_set.swap_screens, 0, 1 }, { "window_scale", &g_set.window_scale, 1, 8 }, { "integer_scaling", &g_set.integer_scaling, 0, 1 },
     { "smooth", &g_set.smooth, 0, 1 }, { "fullscreen", &g_set.fullscreen, 0, 1 }, { "volume", &g_set.volume, 0, 100 }, { "mute", &g_set.mute, 0, 1 },
     { "show_fps", &g_set.show_fps, 0, 1 }, { "pause_unfocused", &g_set.pause_unfocused, 0, 1 }, { "save_slot", &g_set.save_slot, 1, 5 }, { "snap_slot", &g_set.snap_slot, 1, 8 }, { "snap_auto", &g_set.snap_auto, 0, 120 }, { "update_check", &g_set.update_check, 0, 1 },
-    { "res3d", &g_set.res3d, 1, 8 }, { "wide_corner", &g_set.wide_corner, 0, 3 }, { "wide_size", &g_set.wide_size, 15, 60 }, { "wide_opacity", &g_set.wide_opacity, 10, 100 }, { "wide_autohide", &g_set.wide_autohide, 0, 1 } };
+    { "res3d", &g_set.res3d, 1, 8 }, { "hd_text", &g_set.hd_text, 0, 1 }, { "wide_corner", &g_set.wide_corner, 0, 3 }, { "wide_size", &g_set.wide_size, 15, 60 }, { "wide_opacity", &g_set.wide_opacity, 10, 100 }, { "wide_autohide", &g_set.wide_autohide, 0, 1 } };
 
 static char *trim(char *s) {
     while (*s == ' ' || *s == '\t') s++;

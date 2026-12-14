@@ -154,7 +154,7 @@ def lint(contents):
                     if r.returncode != 0:
                         problems.append("%s: %s" % (name, (r.stdout + r.stderr).strip()))
         for need in ("Install.bat", "Update.bat", "installer/update.ps1", "installer/prepare.ps1", "installer/setup-wizard.ps1", "scripts/build.bat",
-                     "tools/ndsx/src/main.rs", "tools/armlift/src/main.rs", "src/core/gx.c", "src/app/front.c", "Cargo.toml", "LICENSE", "NOTICE", "VERSION"):
+                     "tools/ndsx/src/main.rs", "tools/armlift/src/main.rs", "tools/dqmpack/src/main.rs", "src/core/gx.c", "src/app/front.c", "Cargo.toml", "LICENSE", "NOTICE", "VERSION"):
             if need not in contents:
                 problems.append("missing in the zip: " + need)
         if b"GNU GENERAL PUBLIC LICENSE" not in contents.get("LICENSE", b""):

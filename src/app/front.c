@@ -225,7 +225,7 @@ static void sync_menu(void) {
       for (int i = 0; i < 4; i++) { menu_check(MI_WCORNER + i, g_set.wide_corner == i); menu_check(MI_WOPACITY + i, g_set.wide_opacity == alphas[i]); }
       for (int i = 0; i < 3; i++) menu_check(MI_WSIZE + i, g_set.wide_size == sizes[i]); }
     menu_check(MI_WAUTO, g_set.wide_autohide);
-    menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
+    menu_check(MI_HDTEXT, g_set.hd_text); menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
     menu_check(MI_SNAP_AUTO, g_set.snap_auto > 0); menu_check(MI_UPDATE_AUTO, g_set.update_check);
     menu_check(MI_FPS, g_set.show_fps); menu_check(MI_PAUSE_BG, g_set.pause_unfocused);
     for (int i = 0; i < 5; i++) menu_check(MI_SLOT1 + i, g_set.save_slot == i + 1);
@@ -313,6 +313,7 @@ static void handle(int id) {
     case MI_SIDE: g_set.layout = LAYOUT_SIDE; resize = 1; break;
     case MI_SWAP: g_set.swap_screens ^= 1; break;
     case MI_INTEGER: g_set.integer_scaling ^= 1; resize = 1; break;
+    case MI_HDTEXT: g_set.hd_text ^= 1; rt_hd_text = g_set.hd_text; rt_text_reset(); break;
     case MI_SMOOTH: g_set.smooth ^= 1; resize = 1; break;
     case MI_FULL: g_set.fullscreen ^= 1; set_fullscreen(); break;
     case MI_FPS: g_set.show_fps ^= 1; if (!g_set.show_fps) SDL_SetWindowTitle(win, APP_TITLE " v" APP_VERSION); break;
@@ -365,6 +366,7 @@ int main(int argc, char **argv) {
         find_rom(root, dir, rom, sizeof rom);
     }
     settings_load(base); controls_load(base);
+    rt_hd_text = g_set.hd_text;
     if (g_set.save_slot > 1) {                                   /* slot 2..5: <name>-slotN.sav next to the slot 1 file */
         char *dot = strrchr(save, '.'); if (dot && (strchr(dot, '/') || strchr(dot, '\\'))) dot = NULL;
         char ext[40]; snprintf(ext, sizeof ext, "%s", dot ? dot : ".sav"); if (dot) *dot = 0;

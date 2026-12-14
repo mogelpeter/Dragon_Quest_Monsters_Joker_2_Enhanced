@@ -23,11 +23,11 @@ A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP` and US
 
 ## Status
 
-**Early development, not ready to play through.** The translated game boots in its own window, and in tests it starts a new game and plays into the intro. Saving has not been verified, and nothing past the first scenes has been checked. See the [roadmap](docs/ROADMAP.md).
+**Early development, not played through.** The translated game boots in its own window. In tests it plays from a new game through the airship and the crash to the first fights, scouts a monster, saves from the game's menu and loads again. Nothing of the story after that has been checked, and the window and sound have not been tried by hand. See the [roadmap](docs/ROADMAP.md).
 
 ## Extras
 
-Menu bar and in-window panels: controls editor (F1), cheats (F4), snapshots (F5 / F7 / Shift+F5), mods (Shift+F4, see [MODS.md](docs/MODS.md)), save backups (F8), bug report (F10), sharper 3D and widescreen, save slots, export and import of the save.
+Menu bar and in-window panels: controls editor (F1), cheats (F4), snapshots (F5 / F7 / Shift+F5), mods (Shift+F4, see [MODS.md](docs/MODS.md)), save backups (F8), bug report (F10), sharper 3D, [HD text](docs/HD-TEXT.md) and widescreen, save slots, export and import of the save.
 
 ## Install (Windows)
 

@@ -51,6 +51,10 @@ static uint16_t bg_color(int eng, uint32_t dispcnt, int n, uint16_t cnt, int pal
 /* mosaic (BGxCNT bit 6, OBJ attribute 0 bit 12): the pixel at (x, y) shows the one at the top left of its mosaic block (MOSAIC: BG h / v, OBJ h / v,
    block size = value + 1). Used by the game at the start of a fight (the background dissolves into blocks). */
 static void mosaic_size(uint32_t regb, int obj, int *mx, int *my) { uint16_t m = rd16(g_io + regb + 0x4C); if (obj) m >>= 8; *mx = (m & 15) + 1; *my = ((m >> 4) & 15) + 1; }
+/* HD text: per engine and layer the letter pixel each screen pixel came from; txt_hit holds those still visible after composing.
+   txt_skip: the second pass, which leaves the letters out (their background stays) */
+static int txt_skip, txt_found[2];
+static RtTextHit txt_layer[2][4][256 * 192], txt_hit[2][256 * 192];
 static void draw_text_bg(Px *line, int y, int eng, int n, uint16_t cnt, uint32_t dispcnt) {
     uint32_t regb = eng ? 0x1000 : 0;
     int prio = cnt & 3, bpp8 = (cnt >> 7) & 1, size = (cnt >> 14) & 3;
@@ -73,6 +77,11 @@ static void draw_text_bg(Px *line, int y, int eng, int n, uint16_t cnt, uint32_t
         int idx, palnum = e >> 12;
         if (bpp8) idx = g_vram[ta + fy * 8 + fx]; else { uint8_t b = g_vram[ta + fy * 4 + fx / 2]; idx = (fx & 1) ? b >> 4 : b & 15; if (idx) idx += palnum * 16; }
         if (!idx) continue;
+        if (rt_hd_text) {
+            RtTextHit h; int letter = !bpp8 && rt_text_pixel(0x06000000u + (ta & ~31u), fy * 8 + fx, idx & 15, &h);
+            if (letter && txt_skip) { if (!h.under) continue; idx = h.under + palnum * 16; }
+            else if (!txt_skip) { if (letter) txt_layer[eng][n][y * 256 + x] = h; else txt_layer[eng][n][y * 256 + x].id = 0; }
+        }
         if (!line[x].set || prio <= line[x].prio) put(&line[x], rgb(bg_color(eng, dispcnt, n, cnt, palnum, idx, bpp8)), prio, n);
     }
 }
@@ -228,6 +237,10 @@ static void render_rows(uint32_t *fb, int eng, int y0, int y1) {
             if (((mb >> 14) & 3) == 1 && mf) { uint32_t o = 0; for (int sh = 0; sh < 24; sh += 8) { uint32_t v = (c >> sh) & 255; v += (255 - v) * mf / 16; o |= v << sh; } c = o; }
             else if (((mb >> 14) & 3) == 2 && mf) { uint32_t o = 0; for (int sh = 0; sh < 24; sh += 8) { uint32_t v = (c >> sh) & 255; v -= v * mf / 16; o |= v << sh; } c = o; }
             fb[y * 256 + x] = c;
+            if (rt_hd_text && !txt_skip) {                          /* a letter shows where its layer is the one on top */
+                RtTextHit *t = &txt_hit[eng][y * 256 + x];
+                if (mode == 1 && line[x].set && line[x].layer < 4 && ((dispcnt >> (8 + line[x].layer)) & 1)) *t = txt_layer[eng][line[x].layer][y * 256 + x]; else t->id = 0;
+            }
             if (!eng) m3d_out[y * 256 + x] = mode == 1 && (dispcnt & 8) && line[x].set && line[x].layer == 0 && (layer_mask & 1);
         }
     }
@@ -270,14 +283,23 @@ void rt_render_screens(uint32_t *top, uint32_t *bottom) {
     memcpy(top, (powcnt & 0x8000) ? a : b, sizeof a); memcpy(bottom, (powcnt & 0x8000) ? b : a, sizeof a);
     /* Enhanced mode: engine A's screen again at gx_scale times the size. Its 3D layer comes from gx_hi, corrected by the ratio of the composed colour to the
        DS-resolution 3D colour, which keeps fades and blends. */
-    int hs = gx_scale > 1 && gx_hi ? gx_scale : 1;
+    int scale3d = gx_scale > 1 && gx_hi ? gx_scale : 1;
+    static uint32_t a2[256 * 192], b2[256 * 192];
+    txt_found[0] = txt_found[1] = 0;
+    if (rt_hd_text) for (int e = 0; e < 2; e++) for (int i = 0; i < 256 * 192; i++) if (txt_hit[e][i].id) { txt_found[e] = 1; break; }
+    if (txt_found[0] || txt_found[1]) { txt_skip = 1; render_engines(a2, b2); txt_skip = 0; }          /* again without the letters; m3d / under now say what is below them */
+    int hs = scale3d > 1 ? scale3d : txt_found[0] || txt_found[1] ? 4 : 1;
     rt_hires_has[0] = rt_hires_has[1] = 0; rt_hires_scale = hs;
-    if (hs > 1) {
-        static uint32_t *hb; static int hb_n;
-        if (hb_n != hs) { free(hb); hb = malloc(4 * (size_t)256 * hs * 192 * hs); hb_n = hs; }
-        int scr = (powcnt & 0x8000) ? 0 : 1;
-        Up up = { a, under, m3d, hb, hs, 1 }; rt_par_run(up_job, &up, 16);
-        rt_hires_buf[scr] = hb; rt_hires_has[scr] = 1;
+    for (int e = 0; e < 2; e++) {
+        int big3d = e == 0 && scale3d > 1;
+        if (!big3d && !txt_found[e]) continue;
+        static uint32_t *hb[2]; static int hb_n[2];
+        if (hb_n[e] != hs) { free(hb[e]); hb[e] = malloc(4 * (size_t)256 * hs * 192 * hs); hb_n[e] = hb[e] ? hs : 0; }
+        if (!hb[e]) continue;
+        int scr = (powcnt & 0x8000) ? e : !e;
+        Up up = { txt_found[e] ? (e ? b2 : a2) : (e ? b : a), under, m3d, hb[e], hs, big3d }; rt_par_run(up_job, &up, 16);
+        if (txt_found[e]) rt_text_draw(hb[e], hs, txt_hit[e], e ? b : a);
+        rt_hires_buf[scr] = hb[e]; rt_hires_has[scr] = 1;
     }
 }
 

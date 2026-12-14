@@ -9,6 +9,7 @@ typedef struct {
     int wide_size;              /* its width in % of the big screen: 25, 33, 50 */
     int wide_opacity;           /* 25..100 */
     int wide_autohide;          /* the small screen fades out when the mouse rests */
+    int hd_text;                /* letters drawn again from a system font */
     int res3d;                  /* 3D resolution: 1 = the DS's, 2, 4 or 8 times = Enhanced */
     int swap_screens;           /* F9 */
     int window_scale;           /* 1..8 times the DS screens (F3) */

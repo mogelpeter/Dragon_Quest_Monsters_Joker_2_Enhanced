@@ -105,6 +105,14 @@ int rt_in_overlay_area(uint32_t a);      /* is this an address overlays are load
 void rt_dump_state(void);
 
 /* ---- render.c ---- */
+/* text.c: HD text */
+typedef struct RtTextHit { uint32_t id; int8_t lx, ly; uint8_t fill, under; } RtTextHit;   /* a letter pixel: which letter, where in its cell, fill or outline, the pixel below it */
+#define RT_HDTEXT 1
+extern int rt_hd_text;                    /* set before the game runs: letters drawn from then on are known */
+void rt_text_note_copy(uint32_t src, uint32_t dst, uint32_t len);
+int rt_text_pixel(uint32_t tile_addr, int nib, int shown, RtTextHit *hit);
+void rt_text_draw(uint32_t *hr, int S, const RtTextHit *hit, const uint32_t *shown);
+void rt_text_reset(void);
 void rt_render_screens(uint32_t *top, uint32_t *bottom);
 void rt_dump_screens(const char *prefix);
 

@@ -19,7 +19,7 @@ Last updated: 2026-12-14
 | 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
 | 8c | USA release | Done as far as the European one |
 | 9 | Play-through check | Airship, crash, first fights and first scouted monster done; the rest of the story not played |
-| 10 | Enhancements: higher resolution, widescreen, cheats, mods, snapshots, save tools (10a to 10g); HD text | Done except HD text (not ported) |
+| 10 | Enhancements: higher resolution, widescreen, cheats, mods, snapshots, save tools (10a to 10g); HD text | Done |
 | 10a | Window panels and controls editor | Done |
 | 10b | Save safety: protection, backups, slots, export / import | Done |
 | 10c | Cheats | Done; most codes not tried one by one |
@@ -27,6 +27,8 @@ Last updated: 2026-12-14
 | 10e | Bug report and update check | Done; the download not possible yet (private repository) |
 | 10f | Sharper 3D and widescreen | Done; in battle not looked at |
 | 10g | Mods (replacing game files) | Done |
+| 10h | HD text | Done in dialogues, menus, status and battle; other screens not looked at |
+| 10i | Mod tools (`dqmpack`: texts, battle tables, textures and backgrounds) | Done; 2D menu tiles, icons and adding new content not covered |
 
 ## Done
 
@@ -60,6 +62,10 @@ Last updated: 2026-12-14
 18. Play-through (Europe): from a new game through the crew's errands on the airship, the crash, the walk back to the wreck and the monster pen to the first save from the game's own menu, which loads again through Continue. No unlifted code, and the card is only read for the check at the start. Found and fixed on the way: touch did nothing (the last byte of every SPI transfer was lost, so the game dropped the console settings with the touch calibration, and positions were 32 pixels off), and the snapshot fault named in item 14.
 
 19. First fights (Europe): back out of the wreck to the island, Rory's lesson, a battle won with its level up, a monster scouted, a save with both monsters from the menu that loads again through Continue. Snapshots taken in battle load into a fresh run and the fight goes on. No unlifted code. Continue runs the game's card check a second time, and it passes there too ([ANALYSIS.md](ANALYSIS.md)).
+
+20. HD text (Graphics > HD text): the letters the game draws are drawn again at 4 times the DS size, or the 3D resolution, from a system font, with the game's colours and outline ([HD-TEXT.md](HD-TEXT.md)). The game runs bit for bit the same. Looked at: dialogue, the field menu, status and tactics, the battle menu and monster names, in both releases' program addresses.
+
+21. Mod tools (`tools/dqmpack`, installed beside the game): every text to one file and back (longer dialogue moves the script's jumps), the battle tables as `.tsv`, model textures and 16 bit backgrounds as PNG ([MODS.md](MODS.md)). Exports packed without a change write nothing; with every line changed, all lines read back as written (but 95 debug lines ending in half a code). In the game: a changed dialogue line and a recoloured monster texture show.
 
 ## Not verified yet
 

@@ -96,7 +96,7 @@ if (-not (Test-Path 'build\dqm.exe')) { throw 'The game program was not built (S
 Write-Output '== Putting the game folder together'
 # the program looks one folder up: extracted\, roms\, the save file and the settings are in the installed folder itself
 $game = Join-Path $Dest 'game'; New-Item -ItemType Directory -Force -Path $game | Out-Null
-Copy-Item 'build\dqm.exe', 'build\SDL3.dll' -Destination $game -Force
+Copy-Item 'build\dqm.exe', 'build\SDL3.dll', 'build\dqmpack.exe' -Destination $game -Force      # dqmpack: texts, tables and pictures for mods
 if (-not (Test-Path (Join-Path $Dest '.git'))) {                                  # a development checkout keeps its build
     Remove-Item -Recurse -Force 'build', 'target' -ErrorAction SilentlyContinue   # the lifted code is derived from the ROM: not kept around
 }

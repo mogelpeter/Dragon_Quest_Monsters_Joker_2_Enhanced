@@ -50,6 +50,7 @@ static const Item items[] = {
         S("3D &resolution (Enhanced)"),
             I(MI_RES1, "1x (DS)", NULL), I(MI_RES2, "2x", NULL), I(MI_RES4, "4x", NULL), I(MI_RES8, "8x (needs a fast PC)", NULL),
         E,
+        I(MI_HDTEXT, "&HD text", NULL),
         I(MI_SMOOTH, "S&mooth scaling", NULL),
     E,
     S("&View"),
