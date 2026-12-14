@@ -9,6 +9,7 @@ roms/
 # extracted game assets / build output
 extracted/
 build/
+game/
 out/
 *.o
 *.obj

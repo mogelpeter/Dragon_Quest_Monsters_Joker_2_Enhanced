@@ -69,7 +69,8 @@ void controls_load(const char *dir) {
     if (!f) {                                                    /* write the defaults so they can be edited */
         if (!(f = fopen(path, "w"))) return;
         fprintf(f, "# Controls, read when the game starts. DS button = keyboard key (SDL names: Return, Left, Q, Right Shift, ...). The mouse is the touch screen.\n"
-                   "# pad_<button> = gamepad button (south, east, west, north, back, start, dpup, leftshoulder, ...) or none.\n");
+                   "# pad_<button> = gamepad button or none: a (bottom face button), b (right), x (left), y (top), back, start, guide, leftstick, rightstick,\n"
+                   "# leftshoulder, rightshoulder, dpup, dpdown, dpleft, dpright. The defaults sit where the DS buttons sit, so the DS A button is pad_A = b.\n");
         for (int i = 0; i < K_COUNT; i++) fprintf(f, "%s = %s\n", k_names[i], SDL_GetScancodeName((SDL_Scancode)k_scancode[i]));
         for (int i = 0; i < K_COUNT; i++) fprintf(f, "pad_%s = %s\n", k_names[i], SDL_GetGamepadStringForButton((SDL_GamepadButton)k_pad[i]));
         fclose(f); return;

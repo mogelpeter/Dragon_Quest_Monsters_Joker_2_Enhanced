@@ -136,6 +136,8 @@ void menu_init(SDL_Window *win) {
         const Item *head = p; p++; HMENU sub = build(&p);
         AppendMenuW(g_bar, MF_POPUP | MF_STRING, (UINT_PTR)sub, widen(head->label, w, 256));
     }
+    HICON icon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1));      /* the game's DS title icon (scripts/build.bat) */
+    if (icon) { SendMessageW(g_hwnd, WM_SETICON, ICON_BIG, (LPARAM)icon); SendMessageW(g_hwnd, WM_SETICON, ICON_SMALL, (LPARAM)icon); }
     SetMenu(g_hwnd, g_bar);
     g_orig = (WNDPROC)SetWindowLongPtrW(g_hwnd, GWLP_WNDPROC, (LONG_PTR)proc);
     DrawMenuBar(g_hwnd);

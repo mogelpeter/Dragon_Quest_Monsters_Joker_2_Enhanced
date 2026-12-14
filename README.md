@@ -20,6 +20,10 @@ A static recompilation of *Dragon Quest Monsters: Joker 2* (Europe `CJRP`): the 
 
 **Early development, not ready to play through.** The translated game boots in its own window, and in tests it starts a new game and plays into the intro. Saving has not been verified, and nothing past the first scenes has been checked. See the [roadmap](docs/ROADMAP.md).
 
+## Install (Windows)
+
+Download or clone this repository and double-click `Install.bat`. The setup window asks for your ROM (`CJRP`, the European release) and a folder, installs free build tools if they are missing (Visual Studio C++ build tools, Rust, LLVM, SDL3) and builds the game from your ROM. Nothing from the game is downloaded.
+
 ## How it works
 
 1. `tools/ndsx` reads your `.nds` file locally and writes the unpacked programs and files to `extracted/` (never part of this repository).

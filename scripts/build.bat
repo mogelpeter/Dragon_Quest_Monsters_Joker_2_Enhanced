@@ -20,6 +20,13 @@ if not exist "%SDL3_DIR%\include\SDL3\SDL.h" set SDL3_DIR=%USERPROFILE%\source\S
 if not exist "%SDL3_DIR%\include\SDL3\SDL.h" ( echo SDL3_DIR not found, skipping dqm.exe & exit /b 0 )
 if not exist %BUILD%\objf mkdir %BUILD%\objf
 for %%F in (front settings menu) do clang -O1 -w -c -I src\core -I src\app -I "%SDL3_DIR%\include" src\app\%%F.c -o %BUILD%\objf\%%F.o || exit /b 1
-clang -Xlinker /SUBSYSTEM:WINDOWS -Xlinker /ENTRY:mainCRTStartup %BUILD%\obj9\*.o %BUILD%\obj7\*.o %BUILD%\objc\*.o %BUILD%\objf\*.o -L "%SDL3_DIR%\lib\x64" -lSDL3 -luser32 -lgdi32 -ldwmapi -lshell32 -o %BUILD%\dqm.exe || exit /b 1
+rem the game's DS title icon, written by ndsx, becomes the program's icon
+set RES=
+if exist %EXTRACTED%\icon.ico (
+  copy /y %EXTRACTED%\icon.ico %BUILD%\icon.ico >nul
+  > %BUILD%\app.rc echo 1 ICON "icon.ico"
+  pushd %BUILD% && llvm-rc /FO app.res app.rc && popd && set RES=%BUILD%\app.res
+)
+clang -Xlinker /SUBSYSTEM:WINDOWS -Xlinker /ENTRY:mainCRTStartup %BUILD%\obj9\*.o %BUILD%\obj7\*.o %BUILD%\objc\*.o %BUILD%\objf\*.o %RES% -L "%SDL3_DIR%\lib\x64" -lSDL3 -luser32 -lgdi32 -ldwmapi -lshell32 -o %BUILD%\dqm.exe || exit /b 1
 copy /y "%SDL3_DIR%\lib\x64\SDL3.dll" %BUILD%\ >nul
 echo built %BUILD%\dqm.exe

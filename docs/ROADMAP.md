@@ -15,7 +15,7 @@ Last updated: 2026-12-14
 | 5 | Picture: 2D engines, 3D engine | Title, name entry, intro scenes; the rest not checked |
 | 6 | Sound | Mixer in place, level checked, not listened to |
 | 7 | Window, input, menu | Done; not clicked or played by hand yet |
-| 8 | Installer for your own ROM | Open |
+| 8 | Installer for your own ROM | Done on Windows; a PC without the build tools not tried |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -28,12 +28,14 @@ Last updated: 2026-12-14
 5. Saved games: the format is known, a save with the state of a running game loads through Continue, and a corrupted one is rejected by the game and cleared on the chip.
 6. Soft reset: the game restarts itself and comes back to the title.
 7. Window: menu bar (reset, pause, fast forward, volume, language, screenshot, layout, window size, scaling, fullscreen, controls help), `settings.ini`, keys and gamepad buttons in `controls.ini`. Settings, menu choices, screenshot and reset were run with dummy devices; the menu bar was seen in a real window.
+8. Installer: `Install.bat` opens a setup window that takes your ROM (Europe only, others are refused), installs missing build tools, builds the game into a folder of your choice, adds shortcuts and an uninstaller that can keep the save. Run on a clean copy of the sources: installed, started, uninstalled.
 
 ## Not verified yet
 
 - The USA release.
 - Anything after the first walk through the airship (cargo hold, passenger deck, monster pen). The game's card check at the start passes; the later story part where others report that a failed check shows (airship) has not been reached, nor has a repeat of the check been seen.
 - Saving from the game's menu: "Save" stays locked until later in the story. Writes to the save chip were only seen when the game clears a header.
+- The installer on a PC without the build tools (winget installs, SDL3 download), drag and drop, the shortcuts and the Add/Remove entry. Linux has no installer.
 - The window in use: controls, gamepad, rebound keys, sound and frame pacing were only run with dummy devices; no menu item was clicked by hand, and the message boxes and fullscreen were not seen on screen.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).
