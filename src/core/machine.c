@@ -177,6 +177,15 @@ void machine_tick(void) {
 uint16_t exmemcnt;
 static FILE *rom_file;
 void rt_card_set_rom(FILE *f) { rom_file = f; }
+/* The firmware puts the ARM9 program into memory as it is stored on the card, packed, and the start code unpacks it. That has to be so
+   here too: a soft reset reads the program from the card again and unpacks it with the same code, which only does so while the "packed"
+   mark in the first 16 KiB (not read again) is still set. The lifted code matches the unpacked program. */
+void rt_card_load_program(void) {
+    if (!rom_file) return;
+    uint32_t off, addr, size; memcpy(&off, ram + 0x3FFE20, 4); memcpy(&addr, ram + 0x3FFE28, 4); memcpy(&size, ram + 0x3FFE2C, 4);
+    if (addr < 0x02000000u || addr >= 0x02400000u || size > 0x02400000u - addr) return;
+    if (fseek(rom_file, (long)off, SEEK_SET) || fread(ram + (addr - 0x02000000u), 1, size, rom_file) != size) fprintf(stderr, "[card] cannot read the program from the ROM\n");
+}
 static uint8_t card_buf[0x4000]; static uint32_t card_len, card_pos, card_ctl_shadow; static int card_busy, card_cpu;
 static int card_owner(void) { return (exmemcnt >> 11) & 1; }
 static void card_irq_done(void) { if (io_of(card_cpu)[0x1A1] & 0x40) irq_raise(card_cpu, 1u << 19); }

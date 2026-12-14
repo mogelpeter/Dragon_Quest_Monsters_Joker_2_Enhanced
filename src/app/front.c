@@ -24,7 +24,6 @@ static size_t load(const char *dir, const char *name, uint8_t *dst, size_t max) 
 
 /* what the firmware and the BIOS leave behind before the game starts */
 static void boot(const char *dir, const char *rom, const char *save) {
-    load(dir, "arm9.bin", ram, 0x400000);
     load(dir, "arm7.bin", ram + 0x380000, 0x80000);
     load(dir, "header.bin", ram + 0x3FFE00, 0x200);
     uint32_t chip = CARD_CHIP_ID; memcpy(ram + 0x3FF800, &chip, 4); memcpy(ram + 0x3FFC00, &chip, 4);

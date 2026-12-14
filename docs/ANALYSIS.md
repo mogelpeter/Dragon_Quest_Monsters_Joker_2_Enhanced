@@ -71,13 +71,30 @@ Reported by others (not reproduced here, and about the Japanese releases): on fl
 
 The same interpreter runs any instruction the lifter did not find.
 
+## Saved game
+
+The chip is a 64 KiB EEPROM (2-byte addresses, 128-byte pages). One save of `0x6994` bytes sits at its start: a `0x90` byte header and `0x6904` bytes of data.
+
+| Header offset | Content |
+|---|---|
+| `0x00` | `SYN` and a zero byte |
+| `0x04` | chip size, `0x10000` |
+| `0x08` | length of the save, `0x6994` |
+| `0x88` | 32-bit sum of the data's words |
+| `0x8C` | 32-bit sum of the header's first `0x8C` bytes |
+
+The game reads the header at the start. A header that fails the check is reported as a corrupted log and cleared; New Game clears it too. The data is gathered from four RAM blocks, in this order: `0x021AF118` (`0x3F3C` bytes, with the story flags at `+0x3E70`), `0x021AC750` (`0x34`, the save place), `0x021AD77C` (`0x199C`), `0x021AC784` (`0xFF8`). The public [save editor](https://www.woodus.com/den/games/dqm5ds/save_data_editor.php) names many fields inside the data.
+
+## Soft reset
+
+The game restarts itself (for example from the corrupted-log message back to the title): it reads the ARM9 program from the card again, from `0x8000` on, and its start code unpacks it. The "packed" mark it looks at lies in the first 16 KiB, which are not read again, and the start code never clears it. So the runtime has to start from the program as the card holds it, not from the unpacked copy the recompiler works on.
+
 ## File system
 
 3851 files, 3850 in the root directory and one under `dwc/` (Nintendo Wi-Fi Connection). Most common types: `.a` (1560), `.e` (531), `.m` (429), `.md` (237), `.pos`, `.scrn`, `.ca`, `.nsbmd` / `.nsbtx` (Nitro 3D models and textures). Sound is in `sound_data.sdat`, battle and synthesis tables are `*Tbl.bin`. The formats of the game's own types are not decoded yet.
 
 ## Open questions
 
-- Save chip: the game uses 2-byte addresses and writes 128-byte pages, which fits a 64 KiB EEPROM. Not confirmed by loading a saved game yet.
 - How the game loads overlays (needed for the dispatcher hook).
 - Which Thumb regions are Nintendo SDK libraries (Wi-Fi code in particular).
 - How much of the program is found by the lifter.

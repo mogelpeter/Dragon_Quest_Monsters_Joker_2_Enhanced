@@ -262,6 +262,7 @@ void rt_video_state(const uint8_t **io, const uint8_t **p, const uint8_t **v, co
 
 void arm9_init(const char *extracted_dir) {
     overlays_load(extracted_dir);
+    rt_card_load_program();
     gx_reset();
     uint32_t entry; memcpy(&entry, ram + 0x3FFE24, 4);           /* from the cartridge header the firmware copies to 0x027FFE00 */
     cpu_init(&arm9_ctx, "arm9", 0, arm9_regions, ARM9_NREGIONS, entry);

@@ -105,3 +105,4 @@ extern uint16_t host_keys, host_ext;       /* KEYINPUT bits 0-9 (1 = pressed), E
 extern int touch_down, touch_x, touch_y;
 extern int rt_language;                    /* firmware language the game reads at boot (1 English, 2 French, 3 German, 4 Italian, 5 Spanish) */
 void rt_card_set_rom(FILE *f);
+void rt_card_load_program(void);
