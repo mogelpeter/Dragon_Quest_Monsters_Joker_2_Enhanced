@@ -16,7 +16,7 @@ Last updated: 2026-12-14
 | 6 | Sound | Mixer in place, level checked, not listened to |
 | 7 | Window, input, menu | Done; not clicked or played by hand yet |
 | 8 | Installer for your own ROM | Done on Windows; a PC without the build tools not tried |
-| 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
+| 8b | Release system: versions, source-only release zip, updater script | Done; first release 0.1.0 |
 | 8c | USA release | Done as far as the European one, to the first scouted monster |
 | 9 | Play-through check | Airship, crash, first fights and first scouted monster done; the rest of the story not played |
 | 10 | Enhancements: higher resolution, widescreen, cheats, mods, snapshots, save tools, HD text, mod tools (10a to 10i) | Done |
@@ -24,7 +24,7 @@ Last updated: 2026-12-14
 | 10b | Save safety: protection, backups, slots, export / import | Done |
 | 10c | Cheats | Done; most codes not tried one by one |
 | 10d | Snapshots (save states) | Done |
-| 10e | Bug report and update check | Done; the download not possible yet (private repository) |
+| 10e | Bug report and update check | Done; an update from a real release not tried |
 | 10f | Sharper 3D and widescreen | Done; in battle not looked at |
 | 10g | Mods (replacing game files) | Done |
 | 10h | HD text | Done in dialogues, menus, status and battle; other screens not looked at |
@@ -69,7 +69,7 @@ Last updated: 2026-12-14
 
 ## Not verified yet
 
-- Publishing a release, and the updater's download: the repository is private, so without signing in the download does not work yet.
+- The updater's download from a real release: there is no newer release than the first one to update to yet. Releases are not signed.
 - The USA release past the first scouted monster (up to there it was replayed like the European one).
 - The story past the first scouted monster: synthesis, bosses, the other islands. The card check passes at the start and at Continue; whether the game repeats it anywhere later is not known.
 - Touch: a tap in the monster pen lands on what it touches. The title menu and the name entry did not react to taps (not compared with a console), and no mouse click in the window was tried.
