@@ -448,6 +448,7 @@ int main(int argc, char **argv) {
     if (limit) fprintf(stderr, "front: %llu frames in %.2f s\n", frame, (double)(SDL_GetTicksNS() - start) / 1e9);
     if (getenv("DQM_WINSHOT")) { SDL_Surface *s = SDL_RenderReadPixels(ren, NULL); if (s) { SDL_SavePNG(s, getenv("DQM_WINSHOT")); SDL_DestroySurface(s); } }
     rt_save_flush();
+    SDL_HideWindow(win); update_stop();
     SDL_Quit();
     if (relaunch) {                                              /* reset = the program again, from the card as at the first start */
         SDL_setenv_unsafe("DQM_MENU", "", 1); fflush(NULL); menu_relaunch();

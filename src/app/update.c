@@ -14,6 +14,7 @@
 
 #define REPO "mogelpeter/Dragon_Quest_Monsters_Joker_2_Enhanced"
 static char tag[40]; static SDL_AtomicInt state;                 /* 0 asking, 1 newer release (tag), 2 current, 3 no answer */
+static SDL_Thread *asking;
 static int job, percent, hidden, asked;                          /* job: 0 none, 1 building in the background, 2 finishing */
 static char message[200];
 
@@ -37,8 +38,11 @@ static int SDLCALL ask_thread(void *arg) { (void)arg; SDL_SetAtomicInt(&state, f
 void update_start(int auto_check) {
     if (!auto_check) { SDL_SetAtomicInt(&state, 3); return; }
     SDL_SetAtomicInt(&state, 0);
-    SDL_Thread *t = SDL_CreateThread(ask_thread, "update", NULL); if (t) SDL_DetachThread(t); else SDL_SetAtomicInt(&state, 3);
+    asking = SDL_CreateThread(ask_thread, "update", NULL); if (!asking) SDL_SetAtomicInt(&state, 3);
 }
+/* The program must not end while the request runs: a thread killed inside a system call can keep the process from ever ending (seen with
+   WinHTTP loading its libraries). The request has its own short timeouts. */
+void update_stop(void) { if (asking) { SDL_WaitThread(asking, NULL); asking = NULL; } }
 
 static int spawn(const char *mode) {                             /* installer\update.ps1 in the installed folder */
     char root[800], script[900], pid[20]; snprintf(root, sizeof root, "%s", app_base());
