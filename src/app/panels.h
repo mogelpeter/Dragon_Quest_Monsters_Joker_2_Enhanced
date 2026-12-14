@@ -18,6 +18,19 @@ int backup_make(const char *why);                   /* copies the save as it is 
 const char *app_base(void);                         /* the folder of settings, backups, screenshots (ends with a separator) */
 const char *app_save(void);                         /* the save file in use */
 void app_restart(void);                             /* ends the program and starts it again */
+void app_quit(void);                                /* ends the program */
 const uint32_t *app_screen(int s);                  /* the DS screen as shown last (256 x 192), for previews */
 void app_state_loaded(void);                        /* a snapshot was loaded: sound and held keys start fresh */
 const char *app_version(void);
+void app_open(const char *path);                    /* opens a folder, file or web address with the system (nothing in tests) */
+
+/* ---- bugreport.c ---- */
+void report_note(int id);                           /* remembers what was chosen, for the report */
+void report_bug(void);                              /* makes the report zip and asks where to send it */
+
+/* ---- update.c ---- */
+void update_start(int auto_check);                  /* asks GitHub for a newer release (quiet when there is none or no answer) */
+void update_frame(void);                            /* once per pass of the main loop: follows a running update */
+void update_ask(void);                              /* from the menu or F6 */
+void update_draw(void);                             /* the strip: update available, or its progress */
+int update_click(float x, float y);                 /* 1 = the click belonged to the strip */

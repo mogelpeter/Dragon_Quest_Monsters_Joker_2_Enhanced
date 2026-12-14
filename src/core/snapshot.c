@@ -181,6 +181,7 @@ int rt_snap_load(const char *path, const char *version, char *msg, size_t msg_n)
     char ver[16] = { 0 }; memcpy(ver, h + 12, 15);
     if (rd32(h + 8) != SNAP_FORMAT) FAIL("This snapshot was made by version %s of the game, which keeps snapshots in another format than this version (%s). It cannot be loaded here (your game's own save is not affected).", ver[0] ? ver : "?", version ? version : "?");
     if (memcmp(h + 28, ram + 0x3FFE00 + 0xC, 4) || rd32(h + 32) != cart_crc()) FAIL("This snapshot was made with another release of the game (%.4s).", (const char *)h + 28);
+    if (rd32(h + 36) < 1 || rd32(h + 36) > 5) FAIL("This snapshot holds values this game never makes. It was not loaded.");     /* the language: used as an index */
     uint32_t rawn = rd32(h + 60), zn = rd32(h + 64);
     if (fseek(f, HDR_SIZE + SNAP_PREV_W * SNAP_PREV_H * 3, SEEK_SET)) FAIL("The snapshot file is cut off.");
     z = malloc(zn ? zn : 1); raw = malloc(rawn ? rawn : 1); if (!z || !raw) FAIL("Out of memory.");

@@ -11,7 +11,7 @@ static const char *const languages[6] = { "system", "english", "french", "german
 static const struct { const char *key; int *v, min, max; } numbers[] = {
     { "swap_screens", &g_set.swap_screens, 0, 1 }, { "window_scale", &g_set.window_scale, 1, 8 }, { "integer_scaling", &g_set.integer_scaling, 0, 1 },
     { "smooth", &g_set.smooth, 0, 1 }, { "fullscreen", &g_set.fullscreen, 0, 1 }, { "volume", &g_set.volume, 0, 100 }, { "mute", &g_set.mute, 0, 1 },
-    { "show_fps", &g_set.show_fps, 0, 1 }, { "pause_unfocused", &g_set.pause_unfocused, 0, 1 }, { "save_slot", &g_set.save_slot, 1, 5 }, { "snap_slot", &g_set.snap_slot, 1, 8 }, { "snap_auto", &g_set.snap_auto, 0, 120 } };
+    { "show_fps", &g_set.show_fps, 0, 1 }, { "pause_unfocused", &g_set.pause_unfocused, 0, 1 }, { "save_slot", &g_set.save_slot, 1, 5 }, { "snap_slot", &g_set.snap_slot, 1, 8 }, { "snap_auto", &g_set.snap_auto, 0, 120 }, { "update_check", &g_set.update_check, 0, 1 } };
 
 static char *trim(char *s) {
     while (*s == ' ' || *s == '\t') s++;
@@ -29,7 +29,7 @@ static int pair(FILE *f, char *line, int n, char **k, char **v) {
 }
 
 void settings_load(const char *dir) {
-    memset(&g_set, 0, sizeof g_set); g_set.window_scale = 2; g_set.volume = 100; g_set.save_slot = 1; g_set.snap_slot = 1; g_set.snap_auto = 5;
+    memset(&g_set, 0, sizeof g_set); g_set.window_scale = 2; g_set.volume = 100; g_set.save_slot = 1; g_set.snap_slot = 1; g_set.snap_auto = 5; g_set.update_check = 1;
     snprintf(ini_path, sizeof ini_path, "%ssettings.ini", dir);
     FILE *f = fopen(ini_path, "r"); if (!f) { settings_save(); return; }
     char line[300], *k, *v;

@@ -1,9 +1,10 @@
 /* Panel, question and notice (panel.h). GPL-3.0-or-later. */
 #include "panel.h"
+#include "panels.h"
 #include <stdio.h>
 
 static const Panel *open_panel;
-static struct { int on, n, sel, arg; char title[160], text[1600]; const char *btn[2]; void (*answer)(int, int); } q;
+static struct { int on, n, sel, arg; char title[160], text[1600]; const char *btn[3]; void (*answer)(int, int); } q;
 static char note_title[120], note_body[600]; static Uint64 note_until;
 
 int panel_active(void) { return open_panel || q.on; }
@@ -16,6 +17,7 @@ void panel_open(const Panel *p) {
     panel_close();
     if (!same) open_panel = p;
 }
+void ask_third(const char *button) { if (q.on) { q.btn[2] = button; q.n = 3; } }
 void ask_open(const char *title, const char *text, const char *b0, const char *b1, int def, void (*answer)(int, int), int arg) {
     q.on = 1; q.sel = def; q.arg = arg; q.answer = answer; q.btn[0] = b0; q.btn[1] = b1; q.n = b1 ? 2 : 1;
     snprintf(q.title, sizeof q.title, "%s", title); snprintf(q.text, sizeof q.text, "%s", text);
@@ -81,6 +83,6 @@ int panel_event(const SDL_Event *e) {
 void panel_draw(void) {
     if (open_panel) open_panel->draw();
     if (q.on) ui_dialog(q.title, q.text, q.btn, q.n, q.sel);
-    else if (!open_panel && SDL_GetTicksNS() < note_until) ui_banner(note_title, note_body, -1, 0, 0);
+    else if (!open_panel) { if (SDL_GetTicksNS() < note_until) ui_banner(note_title, note_body, -1, 0, 0); else update_draw(); }
     ui_present();
 }

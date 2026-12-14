@@ -98,7 +98,7 @@ static void key(SDL_Scancode sc) {
     case SDL_SCANCODE_DELETE: case SDL_SCANCODE_BACKSPACE:
         if (have[sel]) { char m[200]; snprintf(m, sizeof m, "Delete the snapshot in %s? (Your save file is not touched.)", name_of(sel)); ask_open("Snapshot", m, "Delete", "Cancel", 1, delete_answer, sel); }
         break;
-    case SDL_SCANCODE_O: { char d[800]; folder(d, sizeof d); SDL_CreateDirectory(d); menu_open_path(d); break; }
+    case SDL_SCANCODE_O: { char d[800]; folder(d, sizeof d); SDL_CreateDirectory(d); app_open(d); break; }
     case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_F5: panel_close(); break;
     default: break;
     }

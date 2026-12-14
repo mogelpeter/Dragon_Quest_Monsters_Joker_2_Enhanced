@@ -71,7 +71,7 @@ static void key(SDL_Scancode sc) {
     case SDL_SCANCODE_RETURN: case SDL_SCANCODE_SPACE: case SDL_SCANCODE_KP_ENTER:
         if (n && valid[sel]) { char m[600]; snprintf(m, sizeof m, "Put this backup back as your save?\n%s\n\nYour current save is backed up first. The game starts again: anything not saved in the game is lost.", names[sel]);
             ask_open("Restore a backup", m, "Restore", "Cancel", 1, restore, sel); } break;
-    case SDL_SCANCODE_O: { char d[800]; folder(d, sizeof d); SDL_CreateDirectory(d); menu_open_path(d); break; }
+    case SDL_SCANCODE_O: { char d[800]; folder(d, sizeof d); SDL_CreateDirectory(d); app_open(d); break; }
     case SDL_SCANCODE_ESCAPE: case SDL_SCANCODE_F8: panel_close(); break;
     default: break;
     }

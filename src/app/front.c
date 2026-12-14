@@ -30,12 +30,14 @@ static int eu = 1;                                                /* the Europea
 const char *app_base(void) { return base; }
 const char *app_save(void) { return savefile_path; }
 void app_restart(void) { relaunch = 1; running = 0; }
+void app_quit(void) { running = 0; }
+void app_open(const char *path) { if (headless) fprintf(stderr, "open: %s\n", path); else menu_open_path(path); }
 const uint32_t *app_screen(int s) { return fb[s]; }
 const char *app_version(void) { return APP_VERSION; }
 void app_state_loaded(void) {
     if (astream) SDL_ClearAudioStream(astream);
     swallow = 1;
-    if (eu && g_set.language && rt_language != g_set.language) { g_set.language = rt_language; settings_save(); }   /* the texts in memory are in the snapshot's language */
+    if (eu && g_set.language && rt_language != g_set.language && rt_language >= 1 && rt_language <= 5) { g_set.language = rt_language; settings_save(); }   /* the texts in memory are in the snapshot's language */
 }
 
 static void fail(const char *msg) { fprintf(stderr, "%s\n", msg); if (!headless) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, APP_TITLE, msg, win); exit(2); }
@@ -188,7 +190,7 @@ static void sync_menu(void) {
     for (int i = 0; i < 8; i++) menu_check(MI_SIZE1 + i, g_set.window_scale == i + 1);
     menu_check(MI_STACKED, !g_set.side_by_side); menu_check(MI_SIDE, g_set.side_by_side); menu_check(MI_SWAP, g_set.swap_screens);
     menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
-    menu_check(MI_SNAP_AUTO, g_set.snap_auto > 0);
+    menu_check(MI_SNAP_AUTO, g_set.snap_auto > 0); menu_check(MI_UPDATE_AUTO, g_set.update_check);
     menu_check(MI_FPS, g_set.show_fps); menu_check(MI_PAUSE_BG, g_set.pause_unfocused);
     for (int i = 0; i < 5; i++) menu_check(MI_SLOT1 + i, g_set.save_slot == i + 1);
 }
@@ -223,6 +225,7 @@ static void save_import(void) {
 
 static void handle(int id) {
     char path[800];
+    report_note(id);
     int resize = 0;
     if (id >= MI_VOL0 && id < MI_VOL0 + 5) { g_set.volume = 100 - 25 * (id - MI_VOL0); g_set.mute = 0; }
     else if (id >= MI_SIZE1 && id < MI_SIZE1 + 8) { g_set.window_scale = id - MI_SIZE1 + 1; resize = 1; }
@@ -246,6 +249,11 @@ static void handle(int id) {
     case MI_SNAPS: panel_open(&snap_panel); break;
     case MI_SNAP_UNDO: snap_undo(); break;
     case MI_SNAP_AUTO: g_set.snap_auto = g_set.snap_auto ? 0 : 5; break;
+    case MI_BUG: report_bug(); break;
+    case MI_DISCORD: app_open("https://discord.gg/Vb48qwrg9B"); break;
+    case MI_GITHUB: app_open("https://github.com/mogelpeter/Dragon_Quest_Monsters_Joker_2_Enhanced"); break;
+    case MI_UPDATE: update_ask(); break;
+    case MI_UPDATE_AUTO: g_set.update_check ^= 1; break;
     case MI_CHEATS_OFF: cheats_all_off(); notice("Cheats", "All cheats are off. Program changes made by them last until the game is reset."); break;
     case MI_PAUSE: paused = !paused; break;
     case MI_TURBO: turbo = !turbo; break;
@@ -253,7 +261,7 @@ static void handle(int id) {
     case MI_RESET: if (ask("Reset", "Restart the game? Anything that is not saved in the game is lost.")) relaunch = 1; break;
     case MI_SHOT: screenshot(); break;
     case MI_EXIT: running = 0; break;
-    case MI_FOLDER: menu_open_path(base[0] ? base : "."); break;
+    case MI_FOLDER: app_open(base[0] ? base : "."); break;
     case MI_STACKED: g_set.side_by_side = 0; resize = 1; break;
     case MI_SIDE: g_set.side_by_side = 1; resize = 1; break;
     case MI_SWAP: g_set.swap_screens ^= 1; break;
@@ -263,8 +271,8 @@ static void handle(int id) {
     case MI_FPS: g_set.show_fps ^= 1; if (!g_set.show_fps) SDL_SetWindowTitle(win, APP_TITLE " v" APP_VERSION); break;
     case MI_PAUSE_BG: g_set.pause_unfocused ^= 1; break;
     case MI_CONTROLS: panel_open(&controls_panel); break;
-    case MI_OPEN_CONTROLS: snprintf(path, sizeof path, "%scontrols.ini", base); menu_open_path(path); break;
-    case MI_OPEN_SETTINGS: snprintf(path, sizeof path, "%ssettings.ini", base); menu_open_path(path); break;
+    case MI_OPEN_CONTROLS: snprintf(path, sizeof path, "%scontrols.ini", base); app_open(path); break;
+    case MI_OPEN_SETTINGS: snprintf(path, sizeof path, "%ssettings.ini", base); app_open(path); break;
     case MI_ABOUT: swallow = 1; if (!headless) menu_message("About", APP_TITLE " " APP_VERSION "\n\nThe game's own code, recompiled for this computer from your cartridge dump.\nGPL-3.0-or-later. Not affiliated with Square Enix or Nintendo."); break;
     }
     if (resize) apply_layout();
@@ -283,7 +291,9 @@ static void hotkey(const SDL_KeyboardEvent *k) {
     case SDL_SCANCODE_F3: { int i = 0; while (i < 6 && sizes[i] <= g_set.window_scale) i++; handle(MI_SIZE1 + sizes[i % 6] - 1); break; }
     case SDL_SCANCODE_F4: handle(MI_CHEATS); break;
     case SDL_SCANCODE_F5: handle((k->mod & SDL_KMOD_SHIFT) ? MI_SNAPS : MI_SNAP_SAVE); break;
+    case SDL_SCANCODE_F6: handle(MI_UPDATE); break;
     case SDL_SCANCODE_F7: handle(MI_SNAP_LOAD); break;
+    case SDL_SCANCODE_F10: handle(MI_BUG); break;
     case SDL_SCANCODE_F8: handle(MI_BACKUPS); break;
     case SDL_SCANCODE_F9: handle(MI_SWAP); break;
     case SDL_SCANCODE_F11: handle(MI_FULL); break;
@@ -319,6 +329,7 @@ int main(int argc, char **argv) {
     boot(dir, rom, save);
     backup_make("start");
     cheats_start();
+    update_start(g_set.update_check && (argc < 3 || getenv("DQM_FAKE_RELEASE")));     /* (tests do not ask the network) */
 
     int lw, lh; layout_size(&lw, &lh);
     if (!SDL_CreateWindowAndRenderer(APP_TITLE " v" APP_VERSION, lw * g_set.window_scale, lh * g_set.window_scale, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
@@ -343,6 +354,7 @@ int main(int argc, char **argv) {
         }
         while (SDL_PollEvent(&e)) {
             if (panel_event(&e)) continue;
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT && update_click(e.button.x, e.button.y)) continue;
             if (e.type == SDL_EVENT_QUIT) running = 0;
             else if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) focused = 0;
             else if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) focused = 1;
@@ -350,6 +362,7 @@ int main(int argc, char **argv) {
             else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which) { SDL_CloseGamepad(pad); pad = NULL; }
             else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) hotkey(&e.key);
         }
+        update_frame();
         for (int id; (id = menu_poll()); ) { handle(id); swallow = 1; }    /* the Enter that chose it is still held */
         while (script && *script) {                              /* tests: menu items chosen at a frame */
             unsigned long long at; int id, used = 0;

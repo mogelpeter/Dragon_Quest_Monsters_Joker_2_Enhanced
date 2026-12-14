@@ -17,6 +17,7 @@ int panel_active(void);                             /* a panel or a question is 
 
 /* a question with up to two buttons (b1 NULL: one button); answer(button, or -1 when cancelled) may be NULL */
 void ask_open(const char *title, const char *text, const char *b0, const char *b1, int def, void (*answer)(int, int), int arg);
+void ask_third(const char *button);                 /* a third button for the question just opened */
 void notice(const char *title, const char *body);   /* a strip at the bottom for a few seconds */
 
 int panel_event(const SDL_Event *e);                /* 1 = the event belonged to the panel or question */

@@ -255,6 +255,7 @@ void arm9_snap(Snap *s) {
     cpu_snap(s, &arm9_ctx); cpu_patched_snap(s);
     SNAP(s, itcm); SNAP(s, dtcm); SNAP(s, pal); SNAP(s, vram); SNAP(s, oam); SNAP(s, io9);
     SNAP(s, dtcm_base); SNAP(s, dtcm_size); SNAP(s, cp15_ctrl); SNAP(s, cp15_dtcm_reg); SNAP(s, cp15_itcm_reg);
+    SNAP_OK(s, dtcm_size <= sizeof dtcm && !(dtcm_size & 511) && !(dtcm_base & 0xFFF));      /* memory accesses are bounded by these */
 }
 
 void rt_dump_state(void) {

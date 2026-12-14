@@ -22,6 +22,7 @@ Last updated: 2026-12-14
 | 10b | Save safety: protection, backups, slots, export / import | Done |
 | 10c | Cheats | Done; most codes not tried one by one |
 | 10d | Snapshots (save states) | Done |
+| 10e | Bug report and update check | Done; the download not possible yet (private repository) |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -48,6 +49,8 @@ Last updated: 2026-12-14
 
 14. Snapshots: F5 takes, F7 loads, Shift+F5 lists eight slots, three automatic ones (every five minutes of play) and "Undo load", with previews. A snapshot taken in the intro and loaded into a fresh run gives the same memory and pictures 1500 frames later. They never change the save file.
 
+15. Bug report (F10): one zip with both screens, a snapshot, the save, the settings and facts about the PC, no names or folders; the player posts it on Discord or GitHub. Update check at the start (can be turned off): a newer release is offered in a strip and installed by `installer\update.ps1` while the game runs. Snapshot files with values the game never makes are refused.
+
 ## Not verified yet
 
 - Publishing a release, and the updater's download: the repository is private, so without signing in the download does not work yet.
@@ -58,6 +61,7 @@ Last updated: 2026-12-14
 - Saving from the game's own menu with the protection in place (the menu entry was not reached), and the system's file boxes for export and import.
 - The other cheat codes one by one, in battle and in the menus they change.
 - Snapshots taken in battle, and whether later versions can load them.
+- The Discord and GitHub buttons of the bug report, and an update from a real release.
 - The window in use: controls, gamepad, rebound keys, sound and frame pacing were only run with dummy devices; no menu item was clicked by hand, and the message boxes and fullscreen were not seen on screen.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).

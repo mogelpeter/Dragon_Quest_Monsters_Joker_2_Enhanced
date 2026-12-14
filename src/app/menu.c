@@ -5,6 +5,7 @@
 #include <dwmapi.h>
 #include <shellapi.h>
 #include <commdlg.h>
+#include <winhttp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,6 +58,8 @@ static const Item items[] = {
     E,
     S("&Help"),
         I(MI_CONTROLS, "&Controls...", "F1"), I(MI_OPEN_CONTROLS, "&Edit controls.ini", NULL), I(MI_OPEN_SETTINGS, "Edit &settings.ini", NULL),
+        I(MI_BUG, "&Report a bug...", "F10"), I(MI_UPDATE, "Check for &updates...", "F6"), I(MI_UPDATE_AUTO, "Look for updates when the game &starts", NULL),
+        I(MI_DISCORD, "Join the &Discord (message me)", NULL), I(MI_GITHUB, "Project on &GitHub", NULL),
         LINE,
         I(MI_ABOUT, "&About...", NULL),
     E,
@@ -173,6 +176,23 @@ int menu_pick_file(int save, const char *title, const char *def_name, char *out,
     o.Flags = OFN_NOCHANGEDIR | OFN_EXPLORER | (save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST);
     if (!(save ? GetSaveFileNameW(&o) : GetOpenFileNameW(&o))) return 0;
     return WideCharToMultiByte(CP_UTF8, 0, file, -1, out, (int)n, NULL, NULL) > 0;
+}
+void menu_os_version(char *out, size_t n) {
+    typedef LONG (WINAPI *Ver_t)(OSVERSIONINFOW *); OSVERSIONINFOW v = { sizeof v }; Ver_t f = (Ver_t)(void *)GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlGetVersion");
+    if (f && !f(&v)) snprintf(out, n, "Windows %lu.%lu build %lu", v.dwMajorVersion, v.dwMinorVersion, v.dwBuildNumber); else snprintf(out, n, "Windows");
+}
+int menu_http_get(const char *host, const char *path, char *out, size_t n) {
+    wchar_t h[200], p[400]; int ok = 0; out[0] = 0; widen(host, h, 200); widen(path, p, 400);
+    HINTERNET s = WinHttpOpen(L"dqm-enhanced", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, NULL, NULL, 0); if (!s) return 0;
+    WinHttpSetTimeouts(s, 4000, 4000, 4000, 6000);
+    HINTERNET c = WinHttpConnect(s, h, INTERNET_DEFAULT_HTTPS_PORT, 0), r = c ? WinHttpOpenRequest(c, L"GET", p, NULL, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : NULL;
+    if (r && WinHttpSendRequest(r, L"Accept: application/vnd.github+json\r\n", (DWORD)-1, NULL, 0, 0, 0) && WinHttpReceiveResponse(r, NULL)) {
+        DWORD code = 0, sz = sizeof code; WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, NULL, &code, &sz, WINHTTP_NO_HEADER_INDEX);
+        size_t used = 0; DWORD got;
+        while (used + 1 < n && WinHttpReadData(r, out + used, (DWORD)(n - 1 - used), &got) && got) used += got;
+        out[used] = 0; ok = code == 200;
+    }
+    if (r) WinHttpCloseHandle(r); if (c) WinHttpCloseHandle(c); WinHttpCloseHandle(s); return ok;
 }
 void menu_relaunch(void) {
     STARTUPINFOW si = { sizeof si }; PROCESS_INFORMATION pi;

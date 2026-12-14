@@ -14,6 +14,7 @@ enum {
     MI_SLOT1 = 170,                                  /* + 0..4: save slot 1..5 */
     MI_CHEATS = 180, MI_CHEATS_OFF,
     MI_SNAP_SAVE = 190, MI_SNAP_LOAD, MI_SNAPS, MI_SNAP_UNDO, MI_SNAP_AUTO,
+    MI_BUG = 200, MI_DISCORD, MI_GITHUB, MI_UPDATE, MI_UPDATE_AUTO,
 };
 
 void menu_init(SDL_Window *win);
@@ -25,4 +26,6 @@ void menu_open_path(const char *path);              /* opens a folder or file wi
 void menu_message(const char *title, const char *text);
 int menu_confirm(const char *title, const char *text);   /* Yes / No box: 1 = yes */
 int menu_pick_file(int save, const char *title, const char *def_name, char *out, size_t n);   /* the system's open / save box for .sav files: 1 = chosen */
+int menu_http_get(const char *host, const char *path, char *out, size_t n);   /* HTTPS GET with short timeouts: 1 = got a 200 reply (body in out) */
+void menu_os_version(char *out, size_t n);          /* name and build of the operating system (bug report) */
 void menu_relaunch(void);                           /* starts this program again, with the same command line and output */

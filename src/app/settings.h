@@ -16,6 +16,7 @@ typedef struct {
     int save_slot;              /* 1..5: dqm.sav, dqm-slot2.sav ... */
     int snap_slot;              /* the snapshot slot F5 / F7 use, 1..8 */
     int snap_auto;              /* an automatic snapshot every this many minutes of play (0 = off) */
+    int update_check;           /* look for a new version when the game starts */
 } Settings;
 extern Settings g_set;
 
