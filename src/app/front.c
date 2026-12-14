@@ -1,6 +1,6 @@
 /* SDL3 front end: a window with both DS screens and a menu bar, keyboard / gamepad / mouse as touch screen, sound and the save file. GPL-3.0-or-later.
-   usage: dqm [<extracted-dir> <rom.nds> [save-file]]     without arguments: extracted/, the first .nds in roms/ and dqm.sav in the folder
-   above the program's. settings.ini, controls.ini and screenshots/ lie next to the save file.
+   usage: dqm [<extracted-dir> <rom.nds> [save-file]]     without arguments: extracted/, the .nds in roms/ it was built from and dqm.sav in the
+   folder above the program's. settings.ini, controls.ini and screenshots/ lie next to the save file.
    env (tests): DQM_EXIT=<frames> quits after that many, unthrottled and without questions; DQM_WINSHOT=<file.png> the window's last picture;
    DQM_MENU="<frame>:<menu id>,..." chooses menu items. */
 #include "machine.h"
@@ -40,6 +40,29 @@ static void boot(const char *dir, const char *rom, const char *save) {
     wramcnt = 3;
     rt_save_init(save); atexit(rt_save_flush);                  /* also written when the runtime stops with an error */
     arm9_init(dir); arm7_init();
+}
+
+/* the game code (header offset 0x0C) of a ROM or of an unpacked header.bin */
+static void game_code(const char *path, char code[5]) {
+    memset(code, 0, 5);
+    FILE *f = fopen(path, "rb"); if (!f) return;
+    if (fseek(f, 0x0C, SEEK_SET) || fread(code, 1, 4, f) != 4) memset(code, 0, 5);
+    fclose(f);
+}
+/* the ROM in <root>roms that the game in <dir> was built from (game.nds, the installer's copy, goes first) */
+static void find_rom(const char *root, const char *dir, char *rom, size_t max) {
+    char path[900], want[5], have[5], roms[700];
+    snprintf(path, sizeof path, "%s/header.bin", dir); game_code(path, want);
+    if (!want[0]) { char m[900]; snprintf(m, sizeof m, "Cannot open %s.\nExtract your ROM with ndsx first.", path); fail(m); }
+    snprintf(roms, sizeof roms, "%sroms", root);
+    snprintf(rom, max, "%s/game.nds", roms); game_code(rom, have);
+    if (!strcmp(have, want)) return;
+    int n = 0; char **found = SDL_GlobDirectory(roms, "*.nds", SDL_GLOB_CASEINSENSITIVE, &n);
+    for (int i = 0; found && i < n; i++) {
+        snprintf(rom, max, "%s/%s", roms, found[i]); game_code(rom, have);
+        if (!strcmp(have, want)) { SDL_free(found); return; }
+    }
+    char m[900]; snprintf(m, sizeof m, "No ROM with the game code %s in %s.\nThe game was built from that release: put its .nds file there.", want, roms); fail(m);
 }
 
 static int system_language(void) {
@@ -233,10 +256,7 @@ int main(int argc, char **argv) {
     } else {
         snprintf(root, sizeof root, "%s../", SDL_GetBasePath());
         snprintf(dir, sizeof dir, "%sextracted", root); snprintf(save, sizeof save, "%sdqm.sav", root); snprintf(base, sizeof base, "%s", root);
-        char roms[700]; snprintf(roms, sizeof roms, "%sroms", root);
-        int n = 0; char **found = SDL_GlobDirectory(roms, "*.nds", SDL_GLOB_CASEINSENSITIVE, &n);
-        if (!found || !n) fail("No .nds file in the roms folder.");
-        snprintf(rom, sizeof rom, "%s/%s", roms, found[0]); SDL_free(found);
+        find_rom(root, dir, rom, sizeof rom);
     }
     settings_load(base); controls_load(base);
     rt_language = g_set.language ? g_set.language : system_language();

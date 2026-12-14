@@ -231,6 +231,7 @@ function Show-Install {
     $script:line = New-Label 'Starting...' (S 145) (S 50) -Color $cDim
     $script:steps = $steps
     $btnBack.Enabled = $false; $btnNext.Enabled = $false; $btnCancel.Text = 'Cancel'
+    $state.Folder = [IO.Path]::GetFullPath($state.Folder).TrimEnd('\')    # as the uninstaller will see it
     Copy-Project $state.Folder
     $state.Log = Join-Path $env:TEMP 'dqm-setup.log'; $state.Err = Join-Path $env:TEMP 'dqm-setup-err.log'
     $ps = Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe'

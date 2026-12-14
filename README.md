@@ -36,7 +36,7 @@ scripts\build.bat
 build\dqm.exe
 ```
 
-Needs Rust, LLVM clang and, for the window, the SDL3 VC development package (`SDL3_DIR`, or unpacked to `deps\sdl3\SDL3-3.4.22`). Started like this, the program takes the files from `extracted\`, the first ROM in `roms\` and saves to `dqm.sav`. The menu bar holds the settings (kept in `settings.ini`), screenshots go to `screenshots\`.
+Needs Rust, LLVM clang and, for the window, the SDL3 VC development package (`SDL3_DIR`, or unpacked to `deps\sdl3\SDL3-3.4.22`). Started like this, the program takes the files from `extracted\`, the ROM in `roms\` it was built from and saves to `dqm.sav`. The menu bar holds the settings (kept in `settings.ini`), screenshots go to `screenshots\`.
 
 | DS | Keyboard | Gamepad |
 |---|---|---|

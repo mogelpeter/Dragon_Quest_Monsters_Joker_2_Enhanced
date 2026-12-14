@@ -33,5 +33,6 @@ if ($entry -and $entry.InstallLocation -eq $Dest) {
 }
 # the folder this script lives in cannot delete itself while running: let a detached cmd do it
 Set-Location $env:TEMP
+[Environment]::CurrentDirectory = $env:TEMP      # the process's own folder too, or the last box keeps it locked
 Start-Process cmd.exe -ArgumentList '/c', "ping 127.0.0.1 -n 3 >nul & rmdir /s /q `"$Dest`"" -WindowStyle Hidden -WorkingDirectory $env:TEMP
 Tell "$App was removed."

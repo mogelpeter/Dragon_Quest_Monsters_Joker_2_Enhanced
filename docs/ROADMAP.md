@@ -27,7 +27,7 @@ Last updated: 2026-12-14
 4. Runtime (`src/core`): both CPUs with interrupts, timers, DMA, IPC, game card, 2D and 3D engines, and an interpreter for code without a lifted block. The game boots to its title menu; a new game goes through the name entry into the 3D intro with its dialogue and on to free movement aboard the airship.
 5. Saved games: the format is known, a save with the state of a running game loads through Continue, and a corrupted one is rejected by the game and cleared on the chip.
 6. Soft reset: the game restarts itself and comes back to the title.
-7. Window: menu bar (reset, pause, fast forward, volume, language, screenshot, layout, window size, scaling, fullscreen, controls help), `settings.ini`, keys and gamepad buttons in `controls.ini`. Settings, menu choices, screenshot and reset were run with dummy devices; the menu bar was seen in a real window.
+7. Window: menu bar (reset, pause, fast forward, volume, language, screenshot, layout, window size, scaling, fullscreen, controls help), `settings.ini`, keys and gamepad buttons in `controls.ini`. With several ROMs in `roms\`, the one the game was built from is used. Settings, menu choices, screenshot and reset were run with dummy devices; the menu bar was seen in a real window.
 8. Installer: `Install.bat` opens a setup window that takes your ROM (Europe only, others are refused), installs missing build tools, builds the game into a folder of your choice, adds shortcuts and an uninstaller that can keep the save. Run on a clean copy of the sources: installed, started, uninstalled.
 
 ## Not verified yet
