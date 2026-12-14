@@ -123,9 +123,13 @@ fn tables_pack(g: &Game, dir: &Path, moddir: &Path) -> Result<String, String> {
 }
 
 /* ---- pictures ---- */
+/// A path inside the game's files as one harmless file name: the names in archives are data, they never choose a folder.
+fn flat(path: &str) -> String {
+    path.replace('/', "__").replace(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '_' | '-' | '.'), "_")
+}
 /// The pictures of one file (after ASH / FPK): (PNG name, texture number; None for a D16 background).
 fn pictures_of(path: &str, d: &[u8]) -> Result<Vec<(String, Option<usize>)>, String> {
-    let flat = path.replace('/', "__");
+    let flat = flat(path);
     if d.starts_with(b"D16\0") { return Ok(vec![(format!("{flat}.png"), None)]); }
     let t = pic::textures(d).map_err(|e| format!("{path}: {e}"))?;
     Ok(t.iter().enumerate().map(|(i, t)| (format!("{flat}__{}.png", t.name.replace(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '-', "_")), Some(i))).collect())
@@ -154,7 +158,7 @@ fn pictures_pack(g: &Game, dir: &Path, moddir: &Path) -> Result<String, String> 
     let mut count = 0;
     let mut used = std::collections::BTreeSet::new();
     for name in files(&g.data)? {
-        let flat = name.replace('/', "__");
+        let flat = flat(&name);
         if !wanted.keys().any(|w| w.starts_with(&format!("{flat}.")) || w.starts_with(&format!("{flat}__"))) { continue; }
         let d = read(&g.data.join(&name))?;
         let new = arc::walk(&d, &name, &mut |path, d| {
@@ -198,5 +202,14 @@ fn main() {
     match run(&a) {
         Ok(m) => println!("{m}"),
         Err(e) => { eprintln!("dqmpack: {e}"); std::process::exit(1) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn archive_names_stay_file_names() {
+        assert_eq!(super::flat("a.e/..\\..\\x:y/b.d16"), "a.e__.._.._x_y__b.d16");
+        assert_eq!(super::flat("cool.m"), "cool.m");
     }
 }
