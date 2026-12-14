@@ -9,3 +9,7 @@ binary, asset or other material of "Dragon Quest Monsters: Joker 2" (Square Enix
 property of their rights holders; you must supply your own legally obtained copy. A recompiled game program contains the game's own code: it is built on your
 PC from your ROM and must not be distributed. This is an unofficial fan project, not affiliated with or endorsed by any of them. "Nintendo DS" is a trademark
 of Nintendo.
+
+Included third-party code:
+- src/third_party/stb_truetype.h: public domain / MIT (Sean Barrett and contributors), https://github.com/nothings/stb. Both of its alternatives are compatible
+  with the GPL.

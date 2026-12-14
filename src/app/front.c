@@ -2,9 +2,11 @@
    usage: dqm [<extracted-dir> <rom.nds> [save-file]]     without arguments: extracted/, the .nds in roms/ it was built from and dqm.sav in the
    folder above the program's. settings.ini, controls.ini and screenshots/ lie next to the save file.
    env (tests): DQM_EXIT=<frames> quits after that many, unthrottled and without questions; DQM_WINSHOT=<file.png> the window's last picture;
-   DQM_MENU="<frame>:<menu id>,..." chooses menu items. */
+   DQM_MENU="<tick>:<menu id>,..." chooses menu items, DQM_KEYS="<tick>:<SDL scancode>,..." presses keys (a tick is a pass of the main loop,
+   one frame of the game while no panel is open; DQM_EXIT counts ticks too). */
 #include "machine.h"
 #include "menu.h"
+#include "panels.h"
 #include "settings.h"
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -183,16 +185,6 @@ static void set_fullscreen(void) {
 }
 static int ask(const char *title, const char *text) { swallow = 1; return headless || menu_confirm(title, text); }
 
-static void show_controls(void) {
-    char t[1500]; int n = 0;
-    for (int i = 0; i < K_COUNT; i++) n += snprintf(t + n, sizeof t - n, "%s:\t%s%s%s\n", k_names[i], SDL_GetScancodeName((SDL_Scancode)k_scancode[i]),
-                                                     k_pad[i] >= 0 ? "   /   gamepad " : "", k_pad[i] >= 0 ? SDL_GetGamepadStringForButton((SDL_GamepadButton)k_pad[i]) : "");
-    snprintf(t + n, sizeof t - n, "Touch screen:\tleft mouse button\n\nP pause, holding Tab fast-forwards, M mute, F2 layout, F3 window size, F9 swap screens, "
-                                  "F11 fullscreen, F12 screenshot, Ctrl+R reset.\n\nChange keys in controls.ini (Help > Edit controls.ini), then reset.");
-    if (!headless) menu_message("Controls", t);
-    swallow = 1;
-}
-
 static void handle(int id) {
     char path[800];
     int resize = 0;
@@ -219,7 +211,7 @@ static void handle(int id) {
     case MI_FULL: g_set.fullscreen ^= 1; set_fullscreen(); break;
     case MI_FPS: g_set.show_fps ^= 1; if (!g_set.show_fps) SDL_SetWindowTitle(win, APP_TITLE " v" APP_VERSION); break;
     case MI_PAUSE_BG: g_set.pause_unfocused ^= 1; break;
-    case MI_CONTROLS: show_controls(); break;
+    case MI_CONTROLS: panel_open(&controls_panel); break;
     case MI_OPEN_CONTROLS: snprintf(path, sizeof path, "%scontrols.ini", base); menu_open_path(path); break;
     case MI_OPEN_SETTINGS: snprintf(path, sizeof path, "%ssettings.ini", base); menu_open_path(path); break;
     case MI_ABOUT: swallow = 1; if (!headless) menu_message("About", APP_TITLE " " APP_VERSION "\n\nThe game's own code, recompiled for this computer from your cartridge dump.\nGPL-3.0-or-later. Not affiliated with Square Enix or Nintendo."); break;
@@ -268,20 +260,26 @@ int main(int argc, char **argv) {
     int lw, lh; layout_size(&lw, &lh);
     if (!SDL_CreateWindowAndRenderer(APP_TITLE " v" APP_VERSION, lw * g_set.window_scale, lh * g_set.window_scale, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
     for (int s = 0; s < 2; s++) tex[s] = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, 256, 192);
-    menu_init(win);
+    menu_init(win); ui_init(ren, win);
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, 32768 };
     astream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
     if (astream) { SDL_SetAudioStreamGain(astream, g_set.mute ? 0.0f : g_set.volume / 100.0f); SDL_ResumeAudioStreamDevice(astream); } else fprintf(stderr, "audio: %s\n", SDL_GetError());
     apply_layout(); sync_menu();
     if (g_set.fullscreen) set_fullscreen();
 
-    unsigned long long frame = 0, limit = headless ? strtoull(getenv("DQM_EXIT"), 0, 10) : 0;
-    const char *script = getenv("DQM_MENU");
+    unsigned long long frame = 0, tick = 0, limit = headless ? strtoull(getenv("DQM_EXIT"), 0, 10) : 0;
+    const char *script = getenv("DQM_MENU"), *keys = getenv("DQM_KEYS");
+    int was_panel = 0;
     Uint64 next = SDL_GetTicksNS(), start = next, fps_t = next; unsigned fps_n = 0;
     const Uint64 period = 16715113;                              /* ns: 33.513982 MHz / (6 * 355 * 263) = 59.8261 frames a second */
     while (running) {
         SDL_Event e;
+        for (int at, sc, used; keys && sscanf(keys, "%d:%d%n", &at, &sc, &used) == 2 && (unsigned long long)at <= tick; ) {     /* tests */
+            SDL_Event k = { 0 }; k.type = SDL_EVENT_KEY_DOWN; k.key.scancode = (SDL_Scancode)sc; SDL_PushEvent(&k);
+            keys += used; if (*keys == ',') keys++;
+        }
         while (SDL_PollEvent(&e)) {
+            if (panel_event(&e)) continue;
             if (e.type == SDL_EVENT_QUIT) running = 0;
             else if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) focused = 0;
             else if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) focused = 1;
@@ -293,19 +291,23 @@ int main(int argc, char **argv) {
         while (script && *script) {                              /* tests: menu items chosen at a frame */
             unsigned long long at; int id, used = 0;
             if (sscanf(script, "%llu:%d%n", &at, &id, &used) != 2) { script = NULL; break; }
-            if (at > frame) break;
+            if (at > tick) break;
             script += used; if (*script == ',') script++;
             handle(id);
         }
         if (!running) break;
         int fast = turbo || SDL_GetKeyboardState(NULL)[SDL_SCANCODE_TAB];
-        int idle = paused || (g_set.pause_unfocused && !focused && !headless);
-        unsigned m = keys_now(); host_keys = (uint16_t)(m & 0x3FF); host_ext = (uint16_t)(m >> 10);
-        touch_update();
+        int idle = paused || panel_active() || (g_set.pause_unfocused && !focused && !headless);
+        if (was_panel && !panel_active()) swallow = 1;           /* the key that closed it is still held */
+        was_panel = panel_active();
+        unsigned m = panel_active() ? 0 : keys_now(); host_keys = (uint16_t)(m & 0x3FF); host_ext = (uint16_t)(m >> 10);
+        touch_update(); if (panel_active()) touch_down = 0;
+        if (!limit) tick++;
         if (!idle) { run_frame(); frame++; fps_n++; if (frame % 60 == 0) rt_save_flush(); }
         audio_pump(idle || fast);
         draw();
-        if (limit && frame >= limit) break;
+        panel_draw();
+        if (limit && ++tick >= limit) break;
         SDL_RenderPresent(ren);
         if (g_set.show_fps && SDL_GetTicksNS() - fps_t >= 1000000000ull) {
             char title[160]; snprintf(title, sizeof title, APP_TITLE " v" APP_VERSION "  [%u fps%s]", fps_n, idle ? ", paused" : "");

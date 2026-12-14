@@ -19,7 +19,7 @@ if "%SDL3_DIR%"=="" set SDL3_DIR=%R%\deps\sdl3\SDL3-3.4.22
 if not exist "%SDL3_DIR%\include\SDL3\SDL.h" set SDL3_DIR=%USERPROFILE%\source\SDL3\SDL3-3.4.22
 if not exist "%SDL3_DIR%\include\SDL3\SDL.h" ( echo SDL3_DIR not found, skipping dqm.exe & exit /b 0 )
 if not exist %BUILD%\objf mkdir %BUILD%\objf
-for %%F in (front settings menu) do clang -O1 -w -c -I src\core -I src\app -I "%SDL3_DIR%\include" src\app\%%F.c -o %BUILD%\objf\%%F.o || exit /b 1
+for %%F in (front settings menu panel controls_panel ui uitext) do clang -O1 -w -c -I src\core -I src\app -I "%SDL3_DIR%\include" src\app\%%F.c -o %BUILD%\objf\%%F.o || exit /b 1
 rem the game's DS title icon, written by ndsx, becomes the program's icon
 set RES=
 if exist %EXTRACTED%\icon.ico (

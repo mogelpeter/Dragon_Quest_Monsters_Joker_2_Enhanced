@@ -24,3 +24,5 @@ extern const char *const k_names[K_COUNT];  /* "A", "B", ... (the order of the D
 extern int k_scancode[K_COUNT];             /* SDL scancode per DS button */
 extern int k_pad[K_COUNT];                  /* SDL_GamepadButton per DS button, -1 = none */
 void controls_load(const char *dir);        /* defaults, then <dir>controls.ini; writes the file if there is none */
+void controls_save(void);                   /* writes controls.ini (the controls editor) */
+void controls_reset(int i);                 /* DS button i back to its default key and gamepad button */

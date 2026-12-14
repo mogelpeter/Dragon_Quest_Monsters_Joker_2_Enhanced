@@ -18,6 +18,7 @@ Last updated: 2026-12-14
 | 8 | Installer for your own ROM | Done on Windows; a PC without the build tools not tried |
 | 8c | USA release | Done as far as the European one |
 | 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
+| 10a | Window panels and controls editor | Done |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -35,6 +36,8 @@ Last updated: 2026-12-14
 9. Releases: the version is in `VERSION` and the window title; `python release/make_release.py` builds a source-only zip and refuses anything holding game data (`--publish` makes a GitHub release, only on request). `installer/update.ps1` builds a new version beside the running one and swaps it in, keeping the old one, the ROM, the save and the settings.
 
 10. USA release (`CJRE`): builds and runs like the European one; the card check passes, a saved game loads through Continue, soft reset works. The game is in English there, so the language menu is off.
+
+11. In-window panels (DQ-style, keyboard, gamepad, mouse) and the controls editor (F1): every DS button gets a key and a gamepad button, written to `controls.ini`.
 
 ## Not verified yet
 

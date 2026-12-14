@@ -62,19 +62,24 @@ static const SDL_GamepadButton pad_default[K_COUNT] = { SDL_GAMEPAD_BUTTON_EAST,
     SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
     SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_WEST };
 
+static char ctl_path[800];
+void controls_reset(int i) { k_scancode[i] = k_default[i]; k_pad[i] = pad_default[i]; }
+void controls_save(void) {
+    FILE *f = fopen(ctl_path, "w"); if (!f) return;
+    fprintf(f, "# Controls (change them in the game: Help > Controls, F1, or here; read when the game starts). DS button = keyboard key (SDL names:\n"
+               "# Return, Left, Q, Right Shift, ...). The mouse is the touch screen. pad_<button> = gamepad button or none: a (bottom face button), b (right),\n"
+               "# x (left), y (top), back, start, guide, leftstick, rightstick, leftshoulder, rightshoulder, dpup, dpdown, dpleft, dpright.\n"
+               "# The defaults sit where the DS buttons sit, so the DS A button is pad_A = b.\n");
+    for (int i = 0; i < K_COUNT; i++) fprintf(f, "%s = %s\n", k_names[i], SDL_GetScancodeName((SDL_Scancode)k_scancode[i]));
+    for (int i = 0; i < K_COUNT; i++) fprintf(f, "pad_%s = %s\n", k_names[i], k_pad[i] < 0 ? "none" : SDL_GetGamepadStringForButton((SDL_GamepadButton)k_pad[i]));
+    fclose(f);
+}
+
 void controls_load(const char *dir) {
-    for (int i = 0; i < K_COUNT; i++) { k_scancode[i] = k_default[i]; k_pad[i] = pad_default[i]; }
-    char path[800]; snprintf(path, sizeof path, "%scontrols.ini", dir);
-    FILE *f = fopen(path, "r");
-    if (!f) {                                                    /* write the defaults so they can be edited */
-        if (!(f = fopen(path, "w"))) return;
-        fprintf(f, "# Controls, read when the game starts. DS button = keyboard key (SDL names: Return, Left, Q, Right Shift, ...). The mouse is the touch screen.\n"
-                   "# pad_<button> = gamepad button or none: a (bottom face button), b (right), x (left), y (top), back, start, guide, leftstick, rightstick,\n"
-                   "# leftshoulder, rightshoulder, dpup, dpdown, dpleft, dpright. The defaults sit where the DS buttons sit, so the DS A button is pad_A = b.\n");
-        for (int i = 0; i < K_COUNT; i++) fprintf(f, "%s = %s\n", k_names[i], SDL_GetScancodeName((SDL_Scancode)k_scancode[i]));
-        for (int i = 0; i < K_COUNT; i++) fprintf(f, "pad_%s = %s\n", k_names[i], SDL_GetGamepadStringForButton((SDL_GamepadButton)k_pad[i]));
-        fclose(f); return;
-    }
+    for (int i = 0; i < K_COUNT; i++) controls_reset(i);
+    snprintf(ctl_path, sizeof ctl_path, "%scontrols.ini", dir);
+    FILE *f = fopen(ctl_path, "r");
+    if (!f) { controls_save(); return; }                         /* write the defaults so they can be edited */
     char line[300], *k, *v;
     while (pair(f, line, sizeof line, &k, &v)) {
         int pad = !SDL_strncasecmp(k, "pad_", 4); if (pad) k += 4;
