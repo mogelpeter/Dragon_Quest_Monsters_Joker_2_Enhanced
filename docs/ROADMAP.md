@@ -16,8 +16,10 @@ Last updated: 2026-12-14
 | 6 | Sound | Mixer in place, level checked, not listened to |
 | 7 | Window, input, menu | Done; not clicked or played by hand yet |
 | 8 | Installer for your own ROM | Done on Windows; a PC without the build tools not tried |
-| 8c | USA release | Done as far as the European one |
 | 8b | Release system: versions, source-only release zip, updater script | Done; nothing published |
+| 8c | USA release | Done as far as the European one |
+| 9 | Play-through check | Open |
+| 10 | Enhancements: higher resolution, widescreen, cheats, mods, snapshots, save tools (10a to 10g); HD text | Done except HD text (not ported) |
 | 10a | Window panels and controls editor | Done |
 | 10b | Save safety: protection, backups, slots, export / import | Done |
 | 10c | Cheats | Done; most codes not tried one by one |
@@ -25,8 +27,6 @@ Last updated: 2026-12-14
 | 10e | Bug report and update check | Done; the download not possible yet (private repository) |
 | 10f | Sharper 3D and widescreen | Done; in battle not looked at |
 | 10g | Mods (replacing game files) | Done |
-| 9 | Play-through check | Open |
-| 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
 ## Done
 
