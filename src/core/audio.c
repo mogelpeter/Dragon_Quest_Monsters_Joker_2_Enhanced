@@ -104,7 +104,9 @@ void audio_tick(void) {
 
 void audio_snap(Snap *s) {
     SNAP(s, ch); SNAP(s, acc); if (s->loading) nout = 0;
-    for (int i = 0; i < 16; i++) SNAP_OK(s, ch[i].idx >= 0 && ch[i].idx <= 88 && ch[i].lidx >= 0 && ch[i].lidx <= 88 && ch[i].phase >= 0 && ch[i].phase < 2);
+    /* phase: below 1 on a running channel; a note that ended in the middle of a step keeps the rest, up to one step (511 at the
+       highest pitch) */
+    for (int i = 0; i < 16; i++) SNAP_OK(s, ch[i].idx >= 0 && ch[i].idx <= 88 && ch[i].lidx >= 0 && ch[i].lidx <= 88 && ch[i].phase >= 0 && ch[i].phase < 513);
     SNAP_OK(s, acc >= 0 && acc < 2);                             /* the mixer loops until both are below 1 */
 }
 int audio_drain(int16_t *dst, int max_frames) {                 /* hands over the mixed stereo frames; returns the count */

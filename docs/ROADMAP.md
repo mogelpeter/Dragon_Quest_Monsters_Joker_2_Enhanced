@@ -49,7 +49,7 @@ Last updated: 2026-12-14
 
 13. Cheats (F4): the community codes for both releases are built in (no copy check bypass, no Wi-Fi bypass, no backlight codes). Codes that change program code work: the changed pages run from memory in the interpreter. Verified with the money code and the instant message code, also across a soft reset.
 
-14. Snapshots: F5 takes, F7 loads, Shift+F5 lists eight slots, three automatic ones (every five minutes of play) and "Undo load", with previews. A snapshot taken in the intro and loaded into a fresh run gives the same memory and pictures 1500 frames later. They never change the save file.
+14. Snapshots: F5 takes, F7 loads, Shift+F5 lists eight slots, three automatic ones (every five minutes of play) and "Undo load", with previews. A snapshot taken in the intro and loaded into a fresh run gives the same memory and pictures 1500 frames later. They never change the save file. Fixed: a snapshot taken just after a high note had ended was refused as not made by the game.
 
 15. Bug report (F10): one zip with both screens, a snapshot, the save, the settings and facts about the PC, no names or folders; the player posts it on Discord or GitHub. Update check at the start (can be turned off): a newer release is offered in a strip and installed by `installer\update.ps1` while the game runs. Snapshot files with values the game never makes are refused.
 
