@@ -1,6 +1,7 @@
 /* Nintendo DS 3D engine: GXFIFO command processor (matrix stacks, vertex transform, lighting), polygon clipper and a perspective-correct
    software rasterizer with textures. Commands run immediately (the FIFO is always "empty"); the frame is rendered on SWAP_BUFFERS. GPL-3.0-or-later. */
 #include "machine.h"
+#include "snapshot.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -509,3 +510,31 @@ uint32_t gx_read(uint32_t off) {
 }
 void gx_write_stat(uint32_t v) { gxstat_irq = v >> 30; if (v & 0x8000) gxstat_err = 0; }
 int gx_irq_mode(void) { return (int)gxstat_irq; }
+
+/* snapshots: the command processor, matrices, lights and both polygon lists (entries past a list's end are written as zeros: never read) */
+static void snap_polys(Snap *s, Poly *p, int n) {
+    static const Poly zero;
+    for (int i = 0; i < MAXPOLY; i++) { if (s->loading || i < n) snap_bytes(s, &p[i], sizeof p[i]); else snap_bytes(s, (void *)&zero, sizeof zero); }
+}
+void gx_snap(Snap *s) {
+    SNAP(s, mproj); SNAP(s, mpos); SNAP(s, mvec); SNAP(s, mtex); SNAP(s, spos); SNAP(s, svec); SNAP(s, sproj_s); SNAP(s, stex_s); SNAP(s, mode_); SNAP(s, sp_pos);
+    SNAP(s, clipm); SNAP(s, clip_dirty); SNAP(s, cmd_pending); SNAP(s, cmd_n); SNAP(s, cmd_i); SNAP(s, params); SNAP(s, nparams); SNAP(s, cur_cmd);
+    SNAP(s, vx); SNAP(s, vy); SNAP(s, vz); SNAP(s, cr); SNAP(s, cg); SNAP(s, cb); SNAP(s, tex_s); SNAP(s, tex_t); SNAP(s, cur_attr); SNAP(s, cur_texparam); SNAP(s, cur_pltt);
+    SNAP(s, begin_type); SNAP(s, vcount); SNAP(s, strip); SNAP(s, qs); SNAP(s, tstrip); SNAP(s, qs_n); SNAP(s, dif_amb); SNAP(s, spe_emi); SNAP(s, light_dir); SNAP(s, light_col);
+    SNAP(s, vp_x1); SNAP(s, vp_y1); SNAP(s, vp_x2); SNAP(s, vp_y2); SNAP(s, swap_pending); SNAP(s, gxstat_irq); SNAP(s, gxstat_err);
+    int a_fills = polys == poly_a; SNAP(s, a_fills); SNAP(s, npoly); SNAP(s, rnpoly);
+    SNAP_OK(s, npoly >= 0 && npoly <= MAXPOLY && rnpoly >= 0 && rnpoly <= MAXPOLY);
+    if (s->loading) { polys = a_fills ? poly_a : poly_b; rpolys = a_fills ? poly_b : poly_a; if (npoly < 0 || npoly > MAXPOLY) npoly = 0; if (rnpoly < 0 || rnpoly > MAXPOLY) rnpoly = 0; }
+    snap_polys(s, polys, npoly); snap_polys(s, rpolys, rnpoly);
+    for (int i = 0; i < npoly; i++) SNAP_OK(s, polys[i].n >= 0 && polys[i].n <= 4);
+    for (int i = 0; i < rnpoly; i++) SNAP_OK(s, rpolys[i].n >= 0 && rpolys[i].n <= 4);
+    SNAP_OK(s, mode_ >= 0 && mode_ <= 3 && sp_pos >= 0 && sp_pos <= 31 && cmd_n >= 0 && cmd_n <= 4 && cmd_i >= 0 && cmd_i <= cmd_n && nparams >= 0 && nparams < 32 &&
+               begin_type >= -1 && begin_type <= 3 && vcount >= 0 && qs_n >= 0 && qs_n <= 3);
+    SNAP(s, rvp_x1); SNAP(s, rvp_y1); SNAP(s, rvp_x2); SNAP(s, rvp_y2); SNAP(s, raster_pending); SNAP(s, gx_frame); SNAP(s, gx_frames);
+}
+/* after a load: gx_frame (the DS-size 3D picture) came from the snapshot; the hi-res one of Enhanced mode is drawn again from the latched list */
+void gx_after_load(void) {
+    rt_video_state(&g_io, &g_pal, &g_vram, &g_oam); g_vram = rt_vram_banks();
+    ensure_buffers(); tc_gen++;
+    if (gx_scale > 1) render_pass(gx_scale);
+}

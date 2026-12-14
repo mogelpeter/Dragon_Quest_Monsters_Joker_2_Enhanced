@@ -2,6 +2,7 @@
    The state (ARM / Thumb) lives in bit 0 of the pc; the lifted code does not keep the CPSR's T bit up to date, it is filled in where a saved
    status register matters (interrupt entry and return). GPL-3.0-or-later. */
 #include "machine.h"
+#include "snapshot.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -83,6 +84,15 @@ static uint32_t irq_return(CpuCtx *x) {
     return (lr - 4) | thumb;
 }
 
+void cpu_snap(Snap *s, CpuCtx *x) {
+    Cpu *c = &x->cpu;
+    SNAP(s, c->r); SNAP(s, c->n); SNAP(s, c->z); SNAP(s, c->cf); SNAP(s, c->vf); SNAP(s, c->q); SNAP(s, c->cpsr_ctl); SNAP(s, c->spsr);
+    SNAP(s, c->bank_sp); SNAP(s, c->bank_lr); SNAP(s, c->bank_spsr); SNAP(s, c->fiq_r8_12); SNAP(s, c->usr_r8_12); SNAP(s, c->pc_in);
+    SNAP(s, x->pc); SNAP(s, x->halted); SNAP(s, x->wait_mask); SNAP(s, x->irq_vec_addr); SNAP(s, x->bios_flag_addr); SNAP(s, x->stall);
+    SNAP(s, x->blocks); SNAP(s, x->irq_count);
+    if (s->loading) x->in_interp = 0;
+}
+
 void cpu_init(CpuCtx *x, const char *name, int is7, const CodeRegion *regions, int n, uint32_t entry) {
     memset(x, 0, sizeof *x);
     x->name = name; x->is7 = is7; x->regions = regions; x->nregions = n; x->pc = entry;
@@ -98,6 +108,7 @@ void rt_code_patched(uint32_t a) {
     patched[off >> 12] = 1;
     if ((off & 0xFFF) < 0x400 && off >= 0x1000) patched[(off >> 12) - 1] = 1;       /* a block that starts just before and runs into it */
 }
+void cpu_patched_snap(Snap *s) { SNAP(s, patched); }
 static int is_patched(uint32_t a) { uint32_t off = (a & ~1u) - 0x02000000u; return off < 0x400000u && patched[off >> 12]; }
 
 /* the lifted block for a pc (bit0 = Thumb), or NULL */

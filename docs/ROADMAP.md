@@ -21,6 +21,7 @@ Last updated: 2026-12-14
 | 10a | Window panels and controls editor | Done |
 | 10b | Save safety: protection, backups, slots, export / import | Done |
 | 10c | Cheats | Done; most codes not tried one by one |
+| 10d | Snapshots (save states) | Done |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
 
@@ -45,6 +46,8 @@ Last updated: 2026-12-14
 
 13. Cheats (F4): the community codes for both releases are built in (no copy check bypass, no Wi-Fi bypass, no backlight codes). Codes that change program code work: the changed pages run from memory in the interpreter. Verified with the money code and the instant message code, also across a soft reset.
 
+14. Snapshots: F5 takes, F7 loads, Shift+F5 lists eight slots, three automatic ones (every five minutes of play) and "Undo load", with previews. A snapshot taken in the intro and loaded into a fresh run gives the same memory and pictures 1500 frames later. They never change the save file.
+
 ## Not verified yet
 
 - Publishing a release, and the updater's download: the repository is private, so without signing in the download does not work yet.
@@ -54,6 +57,7 @@ Last updated: 2026-12-14
 - The installer on a PC without the build tools (winget installs, SDL3 download), drag and drop, the shortcuts and the Add/Remove entry. Linux has no installer.
 - Saving from the game's own menu with the protection in place (the menu entry was not reached), and the system's file boxes for export and import.
 - The other cheat codes one by one, in battle and in the menus they change.
+- Snapshots taken in battle, and whether later versions can load them.
 - The window in use: controls, gamepad, rebound keys, sound and frame pacing were only run with dummy devices; no menu item was clicked by hand, and the message boxes and fullscreen were not seen on screen.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).

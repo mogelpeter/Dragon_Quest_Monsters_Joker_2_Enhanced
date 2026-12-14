@@ -1,5 +1,6 @@
 /* Shared machine state: RAM, IPC sync/FIFO between the CPUs, interrupts, timers, DMA, scanline clock. */
 #include "machine.h"
+#include "snapshot.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -307,6 +308,17 @@ const char *rt_save_import(const char *path) {
     if (!write_atomic(ee_path, buf, EE_SIZE)) return "The save could not be written.";
     memcpy(eeprom, buf, EE_SIZE); ee_dirty = 0; ee_disk_good = 1; return NULL;
 }
+/* snapshots: everything of the machine except the save chip's contents (a snapshot never changes the game's save) */
+void machine_snap(Snap *s) {
+    SNAP(s, ram); SNAP(s, swram); SNAP(s, wram7); SNAP(s, wramcnt); SNAP(s, machine_clock); SNAP(s, exmemcnt); SNAP(s, program_clock);
+    SNAP(s, sync_out); SNAP(s, sync_irq_en); SNAP(s, q); SNAP(s, qn); SNAP(s, last_read); SNAP(s, cnt_send_irq); SNAP(s, cnt_recv_irq); SNAP(s, cnt_enable); SNAP(s, cnt_err);
+    SNAP(s, t_reload); SNAP(s, t_cnt); SNAP(s, t_ctrl); SNAP(s, t_acc);
+    SNAP(s, card_buf); SNAP(s, card_len); SNAP(s, card_pos); SNAP(s, card_ctl_shadow); SNAP(s, card_busy); SNAP(s, card_cpu);
+    SNAP(s, aux_cnt); SNAP(s, aux_out); SNAP(s, ee_step); SNAP(s, ee_cmd); SNAP(s, ee_wel); SNAP(s, ee_addr);
+    SNAP_OK(s, qn[0] >= 0 && qn[0] <= 16 && qn[1] >= 0 && qn[1] <= 16 && card_len <= sizeof card_buf && card_len % 4 == 0 && card_pos <= card_len && card_pos % 4 == 0 && (card_cpu == 0 || card_cpu == 1));
+    if (s->loading) ee_written = 0;                              /* the chip is not part of the snapshot */
+}
+
 /* DQM_SPILOG=1: each transaction (chip select held) as the bytes sent, to find out which chip the game expects */
 static void spi_log(uint8_t in, int last) {
     static int on = -1, n; static uint8_t head[8];

@@ -1,5 +1,6 @@
 /* ARM7 side of the machine (built with -DCPU7): memory map, IO, SPI (firmware/touch/power), RTC, sound registers. GPL-3.0-or-later. */
 #include "machine.h"
+#include "snapshot.h"
 #include "blocks.h"
 #include <stdlib.h>
 #include <string.h>
@@ -259,6 +260,15 @@ void a7_wr8(uint32_t a, uint32_t v) {
     if ((a >> 24) == 4) { if (a < 0x04800000u) io_write(a, v & 0xFF, 1); return; }
     unmapped("wr8", a, v);
 }
+void arm7_snap(Snap *s) {
+    cpu_snap(s, &arm7_ctx);
+    SNAP(s, io7); SNAP(s, wifi_ram); SNAP(s, wifi_io); SNAP(s, fw);
+    SNAP(s, spi_out); SNAP(s, spi_step); SNAP(s, spi_addr); SNAP(s, pm_regs); SNAP(s, pm_read); SNAP(s, pm_idx); SNAP(s, tp_resp); SNAP(s, tp_n); SNAP(s, fw_cmd);
+    SNAP(s, rtc_regs_wr); SNAP(s, rtc_bits); SNAP(s, rtc_cmd_done); SNAP(s, rtc_byte_i); SNAP(s, rtc_reg); SNAP(s, rtc_read); SNAP(s, rtc_cmd); SNAP(s, rtc_shift);
+    SNAP(s, rtc_tx); SNAP(s, rtc_tx_len); SNAP(s, rtc_out_bit); SNAP(s, rtc_last);
+    SNAP_OK(s, tp_n >= 0 && tp_n <= 2 && pm_idx < 8 && rtc_tx_len >= 0 && rtc_tx_len <= (int)sizeof rtc_tx && rtc_byte_i >= 0 && rtc_bits >= 0 && rtc_bits <= 8);
+}
+
 static uint32_t rd16_adapter(uint32_t a) { return a7_rd16(a); }
 static void wr16_adapter(uint32_t a, uint32_t v) { a7_wr16(a, v); }
 static const BusFns bus7 = { a7_rd32, rd16_adapter, a7_wr32, wr16_adapter };

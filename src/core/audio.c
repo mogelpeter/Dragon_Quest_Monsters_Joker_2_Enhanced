@@ -1,6 +1,7 @@
 /* ARM7 sound hardware: 16 channels (PCM8, PCM16, IMA-ADPCM, PSG square, noise) mixed to 32768 Hz stereo. The game's own ARM7 sound engine
    programs the registers (0x04000400..0x0400050F); we read them once per scanline. GPL-3.0-or-later. */
 #include "machine.h"
+#include "snapshot.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -101,6 +102,10 @@ void audio_tick(void) {
     while (acc >= 1.0) { acc -= 1.0; mix_one(); if (dbg_on) dbg(); }
 }
 
+void audio_snap(Snap *s) {
+    SNAP(s, ch); SNAP(s, acc); if (s->loading) nout = 0;
+    for (int i = 0; i < 16; i++) SNAP_OK(s, ch[i].idx >= 0 && ch[i].idx <= 88 && ch[i].lidx >= 0 && ch[i].lidx <= 88);
+}
 int audio_drain(int16_t *dst, int max_frames) {                 /* hands over the mixed stereo frames; returns the count */
     int n = nout < max_frames ? nout : max_frames; memcpy(dst, out, (size_t)n * 4);
     memmove(out, out + n * 2, (size_t)(nout - n) * 4); nout -= n; return n;

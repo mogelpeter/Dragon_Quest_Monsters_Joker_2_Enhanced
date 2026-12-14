@@ -1,5 +1,6 @@
 /* ARM9 side of the machine: memory map, IO registers, CP15, BIOS SWIs, game card, Thumb stub. GPL-3.0-or-later. */
 #include "machine.h"
+#include "snapshot.h"
 #include "blocks.h"
 #include <stdlib.h>
 #include <string.h>
@@ -248,6 +249,12 @@ int rt_overlay(void) {
     if (ovl_cur >= 0 && !memcmp(ram + ovl_off[ovl_cur], ovl_sig[ovl_cur], OVL_SIG)) return ovl_cur;
     for (int i = 0; i < novl; i++) if (!memcmp(ram + ovl_off[i], ovl_sig[i], OVL_SIG)) return ovl_cur = i;
     return ovl_cur = -1;
+}
+
+void arm9_snap(Snap *s) {
+    cpu_snap(s, &arm9_ctx); cpu_patched_snap(s);
+    SNAP(s, itcm); SNAP(s, dtcm); SNAP(s, pal); SNAP(s, vram); SNAP(s, oam); SNAP(s, io9);
+    SNAP(s, dtcm_base); SNAP(s, dtcm_size); SNAP(s, cp15_ctrl); SNAP(s, cp15_dtcm_reg); SNAP(s, cp15_itcm_reg);
 }
 
 void rt_dump_state(void) {

@@ -14,6 +14,8 @@ typedef struct {
     int pause_unfocused;        /* pause while the window is in the background */
     int language;               /* 0 = the system's, 1 English, 2 French, 3 German, 4 Italian, 5 Spanish */
     int save_slot;              /* 1..5: dqm.sav, dqm-slot2.sav ... */
+    int snap_slot;              /* the snapshot slot F5 / F7 use, 1..8 */
+    int snap_auto;              /* an automatic snapshot every this many minutes of play (0 = off) */
 } Settings;
 extern Settings g_set;
 

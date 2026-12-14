@@ -30,6 +30,13 @@ static int eu = 1;                                                /* the Europea
 const char *app_base(void) { return base; }
 const char *app_save(void) { return savefile_path; }
 void app_restart(void) { relaunch = 1; running = 0; }
+const uint32_t *app_screen(int s) { return fb[s]; }
+const char *app_version(void) { return APP_VERSION; }
+void app_state_loaded(void) {
+    if (astream) SDL_ClearAudioStream(astream);
+    swallow = 1;
+    if (eu && g_set.language && rt_language != g_set.language) { g_set.language = rt_language; settings_save(); }   /* the texts in memory are in the snapshot's language */
+}
 
 static void fail(const char *msg) { fprintf(stderr, "%s\n", msg); if (!headless) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, APP_TITLE, msg, win); exit(2); }
 
@@ -181,6 +188,7 @@ static void sync_menu(void) {
     for (int i = 0; i < 8; i++) menu_check(MI_SIZE1 + i, g_set.window_scale == i + 1);
     menu_check(MI_STACKED, !g_set.side_by_side); menu_check(MI_SIDE, g_set.side_by_side); menu_check(MI_SWAP, g_set.swap_screens);
     menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
+    menu_check(MI_SNAP_AUTO, g_set.snap_auto > 0);
     menu_check(MI_FPS, g_set.show_fps); menu_check(MI_PAUSE_BG, g_set.pause_unfocused);
     for (int i = 0; i < 5; i++) menu_check(MI_SLOT1 + i, g_set.save_slot == i + 1);
 }
@@ -233,6 +241,11 @@ static void handle(int id) {
     case MI_SAVE_IMPORT: save_import(); break;
     case MI_BACKUPS: panel_open(&backups_panel); break;
     case MI_CHEATS: panel_open(&cheats_panel); break;
+    case MI_SNAP_SAVE: snap_quick(0); break;
+    case MI_SNAP_LOAD: snap_quick(1); break;
+    case MI_SNAPS: panel_open(&snap_panel); break;
+    case MI_SNAP_UNDO: snap_undo(); break;
+    case MI_SNAP_AUTO: g_set.snap_auto = g_set.snap_auto ? 0 : 5; break;
     case MI_CHEATS_OFF: cheats_all_off(); notice("Cheats", "All cheats are off. Program changes made by them last until the game is reset."); break;
     case MI_PAUSE: paused = !paused; break;
     case MI_TURBO: turbo = !turbo; break;
@@ -269,6 +282,8 @@ static void hotkey(const SDL_KeyboardEvent *k) {
     case SDL_SCANCODE_F2: handle(g_set.side_by_side ? MI_STACKED : MI_SIDE); break;
     case SDL_SCANCODE_F3: { int i = 0; while (i < 6 && sizes[i] <= g_set.window_scale) i++; handle(MI_SIZE1 + sizes[i % 6] - 1); break; }
     case SDL_SCANCODE_F4: handle(MI_CHEATS); break;
+    case SDL_SCANCODE_F5: handle((k->mod & SDL_KMOD_SHIFT) ? MI_SNAPS : MI_SNAP_SAVE); break;
+    case SDL_SCANCODE_F7: handle(MI_SNAP_LOAD); break;
     case SDL_SCANCODE_F8: handle(MI_BACKUPS); break;
     case SDL_SCANCODE_F9: handle(MI_SWAP); break;
     case SDL_SCANCODE_F11: handle(MI_FULL); break;
@@ -351,7 +366,7 @@ int main(int argc, char **argv) {
         unsigned m = panel_active() ? 0 : keys_now(); host_keys = (uint16_t)(m & 0x3FF); host_ext = (uint16_t)(m >> 10);
         touch_update(); if (panel_active()) touch_down = 0;
         if (!limit) tick++;
-        if (!idle) { run_frame(); frame++; fps_n++; rt_save_frame(); cheats_apply(); }
+        if (!idle) { run_frame(); frame++; fps_n++; rt_save_frame(); cheats_apply(); snap_frame(); }
         if (rt_save_refused()) { static int told; if (!told && !panel_active()) { told = 1;
             ask_open("Your save was protected", "The game wrote a save that came out broken, so it was not written over your save file: the last good save on disk is kept.\n\nThis can come from a cheat: turn cheats off. The refused save is kept as a .refused file.", "OK", NULL, 0, NULL, 0); } }
         audio_pump(idle || fast);
