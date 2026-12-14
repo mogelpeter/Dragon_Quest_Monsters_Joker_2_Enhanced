@@ -2,7 +2,7 @@
 
 Rule: this file is updated in the same commit as every finished step. A step is only Done when it is built and verified.
 
-Last updated: 2026-12-13
+Last updated: 2026-12-14
 
 ## At a glance
 
@@ -14,7 +14,7 @@ Last updated: 2026-12-13
 | 4 | Runtime: CPUs, memory, IO, card, save | New game to the first free walk, loading and soft reset work; saving from the menu not verified |
 | 5 | Picture: 2D engines, 3D engine | Title, name entry, intro scenes; the rest not checked |
 | 6 | Sound | Mixer in place, level checked, not listened to |
-| 7 | Window, input, menu | Window and input in place, not played by hand yet; menu and settings open |
+| 7 | Window, input, menu | Done; not clicked or played by hand yet |
 | 8 | Installer for your own ROM | Open |
 | 9 | Play-through check | Open |
 | 10 | Enhancements: higher resolution, HD text, widescreen, cheats, mods, snapshots | Open |
@@ -27,12 +27,13 @@ Last updated: 2026-12-13
 4. Runtime (`src/core`): both CPUs with interrupts, timers, DMA, IPC, game card, 2D and 3D engines, and an interpreter for code without a lifted block. The game boots to its title menu; a new game goes through the name entry into the 3D intro with its dialogue and on to free movement aboard the airship.
 5. Saved games: the format is known, a save with the state of a running game loads through Continue, and a corrupted one is rejected by the game and cleared on the chip.
 6. Soft reset: the game restarts itself and comes back to the title.
+7. Window: menu bar (reset, pause, fast forward, volume, language, screenshot, layout, window size, scaling, fullscreen, controls help), `settings.ini`, keys and gamepad buttons in `controls.ini`. Settings, menu choices, screenshot and reset were run with dummy devices; the menu bar was seen in a real window.
 
 ## Not verified yet
 
 - The USA release.
 - Anything after the first walk through the airship (cargo hold, passenger deck, monster pen). The game's card check at the start passes; the later story part where others report that a failed check shows (airship) has not been reached, nor has a repeat of the check been seen.
 - Saving from the game's menu: "Save" stays locked until later in the story. Writes to the save chip were only seen when the game clears a header.
-- The window on a real screen: controls, sound and frame pacing were only run with dummy devices.
+- The window in use: controls, gamepad, rebound keys, sound and frame pacing were only run with dummy devices; no menu item was clicked by hand, and the message boxes and fullscreen were not seen on screen.
 - Whether the lifter finds all code. What it misses is interpreted and reported.
 - Coprocessor, `SWI` and status register instructions (not part of the comparison).

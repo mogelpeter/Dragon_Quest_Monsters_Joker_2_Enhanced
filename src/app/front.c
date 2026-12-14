@@ -1,11 +1,16 @@
-/* SDL3 front end: a window with both DS screens, keyboard / gamepad / mouse as touch screen, sound and the save file. GPL-3.0-or-later.
+/* SDL3 front end: a window with both DS screens and a menu bar, keyboard / gamepad / mouse as touch screen, sound and the save file. GPL-3.0-or-later.
    usage: dqm [<extracted-dir> <rom.nds> [save-file]]     without arguments: extracted/, the first .nds in roms/ and dqm.sav in the folder
-   above the program's. env: DQM_EXIT=<frames> quits after that many, unthrottled; DQM_WINSHOT=<file.png> the window's last picture. */
+   above the program's. settings.ini, controls.ini and screenshots/ lie next to the save file.
+   env (tests): DQM_EXIT=<frames> quits after that many, unthrottled and without questions; DQM_WINSHOT=<file.png> the window's last picture;
+   DQM_MENU="<frame>:<menu id>,..." chooses menu items. */
 #include "machine.h"
+#include "menu.h"
+#include "settings.h"
 #include <SDL3/SDL.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define APP_TITLE "Dragon Quest Monsters: Joker 2 Enhanced"
 
@@ -13,8 +18,10 @@ static SDL_Window *win; static SDL_Renderer *ren; static SDL_Texture *tex[2];
 static uint32_t fb[2][256 * 192];
 static SDL_Gamepad *pad;
 static SDL_AudioStream *astream;
+static char base[700];                                            /* folder of settings.ini, controls.ini and screenshots */
+static int running = 1, paused, turbo, focused = 1, relaunch, swallow, headless;
 
-static void fail(const char *msg) { fprintf(stderr, "%s\n", msg); if (!getenv("DQM_EXIT")) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, APP_TITLE, msg, win); exit(2); }
+static void fail(const char *msg) { fprintf(stderr, "%s\n", msg); if (!headless) SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, APP_TITLE, msg, win); exit(2); }
 
 static size_t load(const char *dir, const char *name, uint8_t *dst, size_t max) {
     char path[800]; snprintf(path, sizeof path, "%s/%s", dir, name);
@@ -74,81 +81,214 @@ static void audio_pump(int idle) {
 
 /* ---- input: KEYINPUT bits 0-9 = A B Select Start Right Left Up Down R L, 10 / 11 = X / Y ---- */
 static unsigned keys_now(void) {
-    static const struct { SDL_Scancode key; SDL_GamepadButton btn; unsigned bit; } map[] = {
-        { SDL_SCANCODE_X, SDL_GAMEPAD_BUTTON_EAST, 1 << 0 }, { SDL_SCANCODE_Z, SDL_GAMEPAD_BUTTON_SOUTH, 1 << 1 },
-        { SDL_SCANCODE_BACKSPACE, SDL_GAMEPAD_BUTTON_BACK, 1 << 2 }, { SDL_SCANCODE_RETURN, SDL_GAMEPAD_BUTTON_START, 1 << 3 },
-        { SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 1 << 4 }, { SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT, 1 << 5 },
-        { SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP, 1 << 6 }, { SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN, 1 << 7 },
-        { SDL_SCANCODE_W, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 1 << 8 }, { SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 1 << 9 },
-        { SDL_SCANCODE_S, SDL_GAMEPAD_BUTTON_NORTH, 1 << 10 }, { SDL_SCANCODE_A, SDL_GAMEPAD_BUTTON_WEST, 1 << 11 } };
     const bool *k = SDL_GetKeyboardState(NULL); unsigned m = 0;
-    for (size_t i = 0; i < sizeof map / sizeof *map; i++) if (k[map[i].key] || (pad && SDL_GetGamepadButton(pad, map[i].btn))) m |= map[i].bit;
+    for (int i = 0; i < K_COUNT; i++) if (k[k_scancode[i]] || (pad && k_pad[i] >= 0 && SDL_GetGamepadButton(pad, (SDL_GamepadButton)k_pad[i]))) m |= 1u << i;
     if (pad) {                                                   /* the left stick as a second D-pad */
         int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);
-        if (x > 16000) m |= 1 << 4; if (x < -16000) m |= 1 << 5; if (y < -16000) m |= 1 << 6; if (y > 16000) m |= 1 << 7;
+        if (x > 16000) m |= 1u << K_RIGHT; if (x < -16000) m |= 1u << K_LEFT; if (y < -16000) m |= 1u << K_UP; if (y > 16000) m |= 1u << K_DOWN;
     }
-    return m;
+    static unsigned held;                                        /* what closed a menu or a question reaches the game only after it is let go */
+    if (swallow) { held = m; swallow = 0; }
+    held &= m;
+    return m & ~held;
 }
-static void touch_update(void) {                                 /* left mouse button on the lower screen */
+
+/* ---- layout: the two screens in a picture of 256x384 (stacked) or 512x192 (side by side) ---- */
+static void layout_size(int *w, int *h) { *w = g_set.side_by_side ? 512 : 256; *h = g_set.side_by_side ? 192 : 384; }
+static SDL_FRect screen_rect(int s) {                            /* where the DS screen s (0 = top, 1 = bottom) is shown */
+    int place = s ^ g_set.swap_screens;
+    SDL_FRect r = { g_set.side_by_side ? place * 256.0f : 0, g_set.side_by_side ? 0 : place * 192.0f, 256, 192 }; return r;
+}
+static void apply_layout(void) {
+    int w, h; layout_size(&w, &h);
+    SDL_SetRenderLogicalPresentation(ren, w, h, g_set.integer_scaling ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE : SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    for (int s = 0; s < 2; s++) SDL_SetTextureScaleMode(tex[s], g_set.smooth ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
+    if (!g_set.fullscreen) SDL_SetWindowSize(win, w * g_set.window_scale, h * g_set.window_scale);
+}
+
+static void touch_update(void) {                                 /* left mouse button on the bottom DS screen */
     float wx, wy, x, y; Uint32 b = SDL_GetMouseState(&wx, &wy);
     SDL_RenderCoordinatesFromWindow(ren, wx, wy, &x, &y);
-    touch_down = (b & SDL_BUTTON_LMASK) && x >= 0 && x < 256 && y >= 192 && y < 384;
-    if (touch_down) { touch_x = (int)x; touch_y = (int)y - 192; }
+    SDL_FRect r = screen_rect(1);
+    touch_down = focused && (b & SDL_BUTTON_LMASK) && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+    if (touch_down) { touch_x = (int)(x - r.x); touch_y = (int)(y - r.y); }
 }
 
 static void draw(void) {
     rt_render_screens(fb[0], fb[1]);
     SDL_SetRenderDrawColor(ren, 0, 0, 0, 255); SDL_RenderClear(ren);
-    for (int s = 0; s < 2; s++) { SDL_UpdateTexture(tex[s], NULL, fb[s], 256 * 4); SDL_FRect r = { 0, s * 192.0f, 256, 192 }; SDL_RenderTexture(ren, tex[s], NULL, &r); }
+    for (int s = 0; s < 2; s++) { SDL_FRect r = screen_rect(s); SDL_UpdateTexture(tex[s], NULL, fb[s], 256 * 4); SDL_RenderTexture(ren, tex[s], NULL, &r); }
+}
+
+/* ---- menu ---- */
+static void screenshot(void) {                                   /* both screens at DS size, arranged as in the window */
+    int w, h; layout_size(&w, &h);
+    SDL_Surface *out = SDL_CreateSurface(w, h, SDL_PIXELFORMAT_XRGB8888); if (!out) return;
+    for (int s = 0; s < 2; s++) {
+        SDL_FRect f = screen_rect(s); SDL_Rect r = { (int)f.x, (int)f.y, 256, 192 };
+        SDL_Surface *src = SDL_CreateSurfaceFrom(256, 192, SDL_PIXELFORMAT_XRGB8888, fb[s], 256 * 4);
+        if (src) { SDL_BlitSurface(src, NULL, out, &r); SDL_DestroySurface(src); }
+    }
+    char dir[800], path[900], ts[32]; time_t now = time(NULL);
+    snprintf(dir, sizeof dir, "%sscreenshots", base); SDL_CreateDirectory(dir);
+    strftime(ts, sizeof ts, "%Y%m%d-%H%M%S", localtime(&now));
+    for (int n = 1; n < 100; n++) {                              /* never over an earlier one */
+        snprintf(path, sizeof path, n == 1 ? "%s/dqm-%s.png" : "%s/dqm-%s-%d.png", dir, ts, n);
+        if (!SDL_GetPathInfo(path, NULL)) break;
+    }
+    if (!SDL_SavePNG(out, path)) fprintf(stderr, "screenshot: %s\n", SDL_GetError());
+    SDL_DestroySurface(out);
+}
+
+static void sync_menu(void) {
+    static const int volumes[5] = { 100, 75, 50, 25, 0 };
+    menu_check(MI_PAUSE, paused); menu_check(MI_TURBO, turbo); menu_check(MI_MUTE, g_set.mute);
+    for (int i = 0; i < 5; i++) menu_check(MI_VOL0 + i, g_set.volume == volumes[i]);
+    for (int i = 0; i < 6; i++) menu_check(MI_LANG0 + i, g_set.language == i);
+    for (int i = 0; i < 8; i++) menu_check(MI_SIZE1 + i, g_set.window_scale == i + 1);
+    menu_check(MI_STACKED, !g_set.side_by_side); menu_check(MI_SIDE, g_set.side_by_side); menu_check(MI_SWAP, g_set.swap_screens);
+    menu_check(MI_INTEGER, g_set.integer_scaling); menu_check(MI_SMOOTH, g_set.smooth); menu_check(MI_FULL, g_set.fullscreen);
+    menu_check(MI_FPS, g_set.show_fps); menu_check(MI_PAUSE_BG, g_set.pause_unfocused);
+}
+
+static void set_fullscreen(void) {
+    menu_show(!g_set.fullscreen);
+    SDL_SetWindowFullscreen(win, g_set.fullscreen != 0);
+    if (!g_set.fullscreen) apply_layout();
+}
+static int ask(const char *title, const char *text) { swallow = 1; return headless || menu_confirm(title, text); }
+
+static void show_controls(void) {
+    char t[1500]; int n = 0;
+    for (int i = 0; i < K_COUNT; i++) n += snprintf(t + n, sizeof t - n, "%s:\t%s%s%s\n", k_names[i], SDL_GetScancodeName((SDL_Scancode)k_scancode[i]),
+                                                     k_pad[i] >= 0 ? "   /   gamepad " : "", k_pad[i] >= 0 ? SDL_GetGamepadStringForButton((SDL_GamepadButton)k_pad[i]) : "");
+    snprintf(t + n, sizeof t - n, "Touch screen:\tleft mouse button\n\nP pause, holding Tab fast-forwards, M mute, F2 layout, F3 window size, F9 swap screens, "
+                                  "F11 fullscreen, F12 screenshot, Ctrl+R reset.\n\nChange keys in controls.ini (Help > Edit controls.ini), then reset.");
+    if (!headless) menu_message("Controls", t);
+    swallow = 1;
+}
+
+static void handle(int id) {
+    char path[800];
+    int resize = 0;
+    if (id >= MI_VOL0 && id < MI_VOL0 + 5) { g_set.volume = 100 - 25 * (id - MI_VOL0); g_set.mute = 0; }
+    else if (id >= MI_SIZE1 && id < MI_SIZE1 + 8) { g_set.window_scale = id - MI_SIZE1 + 1; resize = 1; }
+    else if (id >= MI_LANG0 && id < MI_LANG0 + 6) {
+        if (g_set.language != id - MI_LANG0) {
+            g_set.language = id - MI_LANG0;                      /* read by the game when it starts */
+            if (ask("Language", "The game takes the new language when it starts. Start it again now?\nAnything that is not saved in the game is lost.")) relaunch = 1;
+        }
+    } else switch (id) {
+    case MI_PAUSE: paused = !paused; break;
+    case MI_TURBO: turbo = !turbo; break;
+    case MI_MUTE: g_set.mute = !g_set.mute; break;
+    case MI_RESET: if (ask("Reset", "Restart the game? Anything that is not saved in the game is lost.")) relaunch = 1; break;
+    case MI_SHOT: screenshot(); break;
+    case MI_EXIT: running = 0; break;
+    case MI_FOLDER: menu_open_path(base[0] ? base : "."); break;
+    case MI_STACKED: g_set.side_by_side = 0; resize = 1; break;
+    case MI_SIDE: g_set.side_by_side = 1; resize = 1; break;
+    case MI_SWAP: g_set.swap_screens ^= 1; break;
+    case MI_INTEGER: g_set.integer_scaling ^= 1; resize = 1; break;
+    case MI_SMOOTH: g_set.smooth ^= 1; resize = 1; break;
+    case MI_FULL: g_set.fullscreen ^= 1; set_fullscreen(); break;
+    case MI_FPS: g_set.show_fps ^= 1; if (!g_set.show_fps) SDL_SetWindowTitle(win, APP_TITLE); break;
+    case MI_PAUSE_BG: g_set.pause_unfocused ^= 1; break;
+    case MI_CONTROLS: show_controls(); break;
+    case MI_OPEN_CONTROLS: snprintf(path, sizeof path, "%scontrols.ini", base); menu_open_path(path); break;
+    case MI_OPEN_SETTINGS: snprintf(path, sizeof path, "%ssettings.ini", base); menu_open_path(path); break;
+    case MI_ABOUT: swallow = 1; if (!headless) menu_message("About", APP_TITLE "\n\nThe game's own code, recompiled for this computer from your cartridge dump.\nGPL-3.0-or-later. Not affiliated with Square Enix or Nintendo."); break;
+    }
+    if (resize) apply_layout();
+    if (relaunch) running = 0;
+    if (astream) SDL_SetAudioStreamGain(astream, g_set.mute ? 0.0f : g_set.volume / 100.0f);
+    settings_save(); sync_menu();
+}
+
+static void hotkey(const SDL_KeyboardEvent *k) {
+    static const int sizes[] = { 1, 2, 3, 4, 6, 8 };
+    switch (k->scancode) {
+    case SDL_SCANCODE_P: handle(MI_PAUSE); break;
+    case SDL_SCANCODE_M: handle(MI_MUTE); break;
+    case SDL_SCANCODE_F1: handle(MI_CONTROLS); break;
+    case SDL_SCANCODE_F2: handle(g_set.side_by_side ? MI_STACKED : MI_SIDE); break;
+    case SDL_SCANCODE_F3: { int i = 0; while (i < 6 && sizes[i] <= g_set.window_scale) i++; handle(MI_SIZE1 + sizes[i % 6] - 1); break; }
+    case SDL_SCANCODE_F9: handle(MI_SWAP); break;
+    case SDL_SCANCODE_F11: handle(MI_FULL); break;
+    case SDL_SCANCODE_F12: handle(MI_SHOT); break;
+    case SDL_SCANCODE_ESCAPE: if (g_set.fullscreen) handle(MI_FULL); break;
+    case SDL_SCANCODE_R: if (k->mod & SDL_KMOD_CTRL) handle(MI_RESET); break;
+    default: break;
+    }
 }
 
 int main(int argc, char **argv) {
     static char root[600], dir[700], rom[900], save[700];
+    headless = getenv("DQM_EXIT") != NULL;
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) fail(SDL_GetError());
     if (argc >= 3) {
         snprintf(dir, sizeof dir, "%s", argv[1]); snprintf(rom, sizeof rom, "%s", argv[2]); snprintf(save, sizeof save, "%s", argc > 3 ? argv[3] : "dqm.sav");
+        snprintf(base, sizeof base, "%s", save);
+        char *end = base + strlen(base); while (end > base && end[-1] != '/' && end[-1] != '\\') *--end = 0;
     } else {
         snprintf(root, sizeof root, "%s../", SDL_GetBasePath());
-        snprintf(dir, sizeof dir, "%sextracted", root); snprintf(save, sizeof save, "%sdqm.sav", root);
+        snprintf(dir, sizeof dir, "%sextracted", root); snprintf(save, sizeof save, "%sdqm.sav", root); snprintf(base, sizeof base, "%s", root);
         char roms[700]; snprintf(roms, sizeof roms, "%sroms", root);
         int n = 0; char **found = SDL_GlobDirectory(roms, "*.nds", SDL_GLOB_CASEINSENSITIVE, &n);
         if (!found || !n) fail("No .nds file in the roms folder.");
         snprintf(rom, sizeof rom, "%s/%s", roms, found[0]); SDL_free(found);
     }
-    rt_language = system_language();
+    settings_load(base); controls_load(base);
+    rt_language = g_set.language ? g_set.language : system_language();
     boot(dir, rom, save);
 
-    if (!SDL_CreateWindowAndRenderer(APP_TITLE, 512, 768, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
-    SDL_SetRenderLogicalPresentation(ren, 256, 384, SDL_LOGICAL_PRESENTATION_LETTERBOX);
-    for (int s = 0; s < 2; s++) { tex[s] = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, 256, 192); SDL_SetTextureScaleMode(tex[s], SDL_SCALEMODE_NEAREST); }
+    int lw, lh; layout_size(&lw, &lh);
+    if (!SDL_CreateWindowAndRenderer(APP_TITLE, lw * g_set.window_scale, lh * g_set.window_scale, SDL_WINDOW_RESIZABLE, &win, &ren)) fail(SDL_GetError());
+    for (int s = 0; s < 2; s++) tex[s] = SDL_CreateTexture(ren, SDL_PIXELFORMAT_XRGB8888, SDL_TEXTUREACCESS_STREAMING, 256, 192);
+    menu_init(win);
     SDL_AudioSpec spec = { SDL_AUDIO_S16, 2, 32768 };
     astream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, NULL, NULL);
-    if (astream) SDL_ResumeAudioStreamDevice(astream); else fprintf(stderr, "audio: %s\n", SDL_GetError());
+    if (astream) { SDL_SetAudioStreamGain(astream, g_set.mute ? 0.0f : g_set.volume / 100.0f); SDL_ResumeAudioStreamDevice(astream); } else fprintf(stderr, "audio: %s\n", SDL_GetError());
+    apply_layout(); sync_menu();
+    if (g_set.fullscreen) set_fullscreen();
 
-    unsigned long long frame = 0, limit = getenv("DQM_EXIT") ? strtoull(getenv("DQM_EXIT"), 0, 10) : 0;
-    int running = 1, paused = 0, full = 0;
-    Uint64 next = SDL_GetTicksNS(), start = next;
+    unsigned long long frame = 0, limit = headless ? strtoull(getenv("DQM_EXIT"), 0, 10) : 0;
+    const char *script = getenv("DQM_MENU");
+    Uint64 next = SDL_GetTicksNS(), start = next, fps_t = next; unsigned fps_n = 0;
     const Uint64 period = 16715113;                              /* ns: 33.513982 MHz / (6 * 355 * 263) = 59.8261 frames a second */
     while (running) {
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
             if (e.type == SDL_EVENT_QUIT) running = 0;
+            else if (e.type == SDL_EVENT_WINDOW_FOCUS_LOST) focused = 0;
+            else if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED) focused = 1;
             else if (e.type == SDL_EVENT_GAMEPAD_ADDED && !pad) pad = SDL_OpenGamepad(e.gdevice.which);
             else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && pad && SDL_GetGamepadID(pad) == e.gdevice.which) { SDL_CloseGamepad(pad); pad = NULL; }
-            else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
-                if (e.key.scancode == SDL_SCANCODE_P) paused = !paused;
-                else if (e.key.scancode == SDL_SCANCODE_F11 || (e.key.scancode == SDL_SCANCODE_ESCAPE && full)) SDL_SetWindowFullscreen(win, full = !full);
-            }
+            else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) hotkey(&e.key);
         }
-        int turbo = SDL_GetKeyboardState(NULL)[SDL_SCANCODE_TAB];
+        for (int id; (id = menu_poll()); ) { handle(id); swallow = 1; }    /* the Enter that chose it is still held */
+        while (script && *script) {                              /* tests: menu items chosen at a frame */
+            unsigned long long at; int id, used = 0;
+            if (sscanf(script, "%llu:%d%n", &at, &id, &used) != 2) { script = NULL; break; }
+            if (at > frame) break;
+            script += used; if (*script == ',') script++;
+            handle(id);
+        }
+        if (!running) break;
+        int fast = turbo || SDL_GetKeyboardState(NULL)[SDL_SCANCODE_TAB];
+        int idle = paused || (g_set.pause_unfocused && !focused && !headless);
         unsigned m = keys_now(); host_keys = (uint16_t)(m & 0x3FF); host_ext = (uint16_t)(m >> 10);
         touch_update();
-        if (!paused) { run_frame(); frame++; if (frame % 60 == 0) rt_save_flush(); }
-        audio_pump(paused || turbo);
+        if (!idle) { run_frame(); frame++; fps_n++; if (frame % 60 == 0) rt_save_flush(); }
+        audio_pump(idle || fast);
         draw();
         if (limit && frame >= limit) break;
         SDL_RenderPresent(ren);
-        if (limit || (turbo && !paused)) { next = SDL_GetTicksNS(); continue; }
+        if (g_set.show_fps && SDL_GetTicksNS() - fps_t >= 1000000000ull) {
+            char title[160]; snprintf(title, sizeof title, APP_TITLE "  [%u fps%s]", fps_n, idle ? ", paused" : "");
+            SDL_SetWindowTitle(win, title); fps_n = 0; fps_t = SDL_GetTicksNS();
+        }
+        if (limit || (fast && !idle)) { next = SDL_GetTicksNS(); continue; }
         next += period;
         Uint64 now = SDL_GetTicksNS();
         if (now < next) SDL_DelayPrecise(next - now); else if (now - next > 4 * period) next = now;    /* too slow: do not try to catch up */
@@ -157,5 +297,8 @@ int main(int argc, char **argv) {
     if (getenv("DQM_WINSHOT")) { SDL_Surface *s = SDL_RenderReadPixels(ren, NULL); if (s) { SDL_SavePNG(s, getenv("DQM_WINSHOT")); SDL_DestroySurface(s); } }
     rt_save_flush();
     SDL_Quit();
+    if (relaunch) {                                              /* reset = the program again, from the card as at the first start */
+        SDL_setenv_unsafe("DQM_MENU", "", 1); fflush(NULL); menu_relaunch();
+    }
     return 0;
 }

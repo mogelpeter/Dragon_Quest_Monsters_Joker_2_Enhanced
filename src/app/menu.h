@@ -1,0 +1,22 @@
+/* The window's menu bar (Windows, dark). The front end owns the settings; menu.c only builds the menu, reports which item was chosen and
+   shows check marks. GPL-3.0-or-later. */
+#pragma once
+#include <SDL3/SDL.h>
+
+enum {
+    MI_PAUSE = 100, MI_TURBO, MI_RESET, MI_MUTE, MI_SHOT, MI_EXIT, MI_FOLDER,
+    MI_VOL0 = 110,                                  /* + 0..4: 100, 75, 50, 25, 0 % */
+    MI_STACKED = 120, MI_SIDE, MI_SWAP, MI_INTEGER, MI_SMOOTH, MI_FULL, MI_FPS, MI_PAUSE_BG,
+    MI_SIZE1 = 130,                                 /* + scale - 1 */
+    MI_LANG0 = 140,                                 /* + Settings.language: the system's, English, French, German, Italian, Spanish */
+    MI_CONTROLS = 150, MI_OPEN_CONTROLS, MI_OPEN_SETTINGS, MI_ABOUT,
+};
+
+void menu_init(SDL_Window *win);
+void menu_show(int on);                             /* hidden in fullscreen */
+void menu_check(int id, int on);
+int menu_poll(void);                                /* the next chosen item id, or 0 */
+void menu_open_path(const char *path);              /* opens a folder or file with the shell */
+void menu_message(const char *title, const char *text);
+int menu_confirm(const char *title, const char *text);   /* Yes / No box: 1 = yes */
+void menu_relaunch(void);                           /* starts this program again, with the same command line and output */

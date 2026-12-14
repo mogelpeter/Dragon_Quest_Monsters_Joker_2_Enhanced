@@ -1,0 +1,87 @@
+/* settings.ini / controls.ini reader and writer. GPL-3.0-or-later. */
+#include "settings.h"
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+Settings g_set;
+static char ini_path[800];
+static const char *const languages[6] = { "system", "english", "french", "german", "italian", "spanish" };
+static const struct { const char *key; int *v, min, max; } numbers[] = {
+    { "swap_screens", &g_set.swap_screens, 0, 1 }, { "window_scale", &g_set.window_scale, 1, 8 }, { "integer_scaling", &g_set.integer_scaling, 0, 1 },
+    { "smooth", &g_set.smooth, 0, 1 }, { "fullscreen", &g_set.fullscreen, 0, 1 }, { "volume", &g_set.volume, 0, 100 }, { "mute", &g_set.mute, 0, 1 },
+    { "show_fps", &g_set.show_fps, 0, 1 }, { "pause_unfocused", &g_set.pause_unfocused, 0, 1 } };
+
+static char *trim(char *s) {
+    while (*s == ' ' || *s == '\t') s++;
+    char *e = s + strlen(s); while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n')) *--e = 0;
+    return s;
+}
+/* the next "key = value" line of an ini file */
+static int pair(FILE *f, char *line, int n, char **k, char **v) {
+    while (fgets(line, n, f)) {
+        char *t = trim(line), *eq = strchr(t, '=');
+        if (*t == '#' || !eq) continue;
+        *eq = 0; *k = trim(t); *v = trim(eq + 1); return 1;
+    }
+    return 0;
+}
+
+void settings_load(const char *dir) {
+    memset(&g_set, 0, sizeof g_set); g_set.window_scale = 2; g_set.volume = 100;
+    snprintf(ini_path, sizeof ini_path, "%ssettings.ini", dir);
+    FILE *f = fopen(ini_path, "r"); if (!f) { settings_save(); return; }
+    char line[300], *k, *v;
+    while (pair(f, line, sizeof line, &k, &v)) {
+        if (!strcmp(k, "layout")) g_set.side_by_side = !strcmp(v, "side_by_side");
+        else if (!strcmp(k, "language")) { for (int i = 0; i < 6; i++) if (!SDL_strcasecmp(v, languages[i])) g_set.language = i; }
+        else for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++) if (!strcmp(k, numbers[i].key)) {
+            int n = atoi(v); *numbers[i].v = n < numbers[i].min ? numbers[i].min : n > numbers[i].max ? numbers[i].max : n;
+        }
+    }
+    fclose(f);
+}
+
+void settings_save(void) {
+    FILE *f = fopen(ini_path, "w"); if (!f) return;
+    fprintf(f, "# Dragon Quest Monsters: Joker 2 Enhanced: settings. Written by the game when you change something in the menu.\n"
+               "# layout: stacked or side_by_side. language: system, english, french, german, italian or spanish. Switches are 0 or 1.\n");
+    fprintf(f, "layout = %s\nlanguage = %s\n", g_set.side_by_side ? "side_by_side" : "stacked", languages[g_set.language]);
+    for (size_t i = 0; i < sizeof numbers / sizeof *numbers; i++) fprintf(f, "%s = %d\n", numbers[i].key, *numbers[i].v);
+    fclose(f);
+}
+
+/* ---------------------------------------------------------------- controls ---- */
+const char *const k_names[K_COUNT] = { "A", "B", "Select", "Start", "Right", "Left", "Up", "Down", "R", "L", "X", "Y" };
+int k_scancode[K_COUNT], k_pad[K_COUNT];
+static const SDL_Scancode k_default[K_COUNT] = { SDL_SCANCODE_X, SDL_SCANCODE_Z, SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_RETURN, SDL_SCANCODE_RIGHT, SDL_SCANCODE_LEFT,
+                                                 SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_W, SDL_SCANCODE_Q, SDL_SCANCODE_S, SDL_SCANCODE_A };
+/* by position, as on the DS: A is the right face button, B the bottom one */
+static const SDL_GamepadButton pad_default[K_COUNT] = { SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START,
+    SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_DOWN,
+    SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_WEST };
+
+void controls_load(const char *dir) {
+    for (int i = 0; i < K_COUNT; i++) { k_scancode[i] = k_default[i]; k_pad[i] = pad_default[i]; }
+    char path[800]; snprintf(path, sizeof path, "%scontrols.ini", dir);
+    FILE *f = fopen(path, "r");
+    if (!f) {                                                    /* write the defaults so they can be edited */
+        if (!(f = fopen(path, "w"))) return;
+        fprintf(f, "# Controls, read when the game starts. DS button = keyboard key (SDL names: Return, Left, Q, Right Shift, ...). The mouse is the touch screen.\n"
+                   "# pad_<button> = gamepad button (south, east, west, north, back, start, dpup, leftshoulder, ...) or none.\n");
+        for (int i = 0; i < K_COUNT; i++) fprintf(f, "%s = %s\n", k_names[i], SDL_GetScancodeName((SDL_Scancode)k_scancode[i]));
+        for (int i = 0; i < K_COUNT; i++) fprintf(f, "pad_%s = %s\n", k_names[i], SDL_GetGamepadStringForButton((SDL_GamepadButton)k_pad[i]));
+        fclose(f); return;
+    }
+    char line[300], *k, *v;
+    while (pair(f, line, sizeof line, &k, &v)) {
+        int pad = !SDL_strncasecmp(k, "pad_", 4); if (pad) k += 4;
+        for (int i = 0; i < K_COUNT; i++) if (!SDL_strcasecmp(k, k_names[i])) {
+            if (!pad) { SDL_Scancode sc = SDL_GetScancodeFromName(v); if (sc != SDL_SCANCODE_UNKNOWN) k_scancode[i] = sc; }
+            else if (!SDL_strcasecmp(v, "none")) k_pad[i] = -1;
+            else { SDL_GamepadButton b = SDL_GetGamepadButtonFromString(v); if (b != SDL_GAMEPAD_BUTTON_INVALID) k_pad[i] = b; }
+        }
+    }
+    fclose(f);
+}

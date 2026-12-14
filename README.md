@@ -32,7 +32,7 @@ scripts\build.bat
 build\dqm.exe
 ```
 
-Needs Rust, LLVM clang and, for the window, the SDL3 VC development package (`SDL3_DIR`, or unpacked to `deps\sdl3\SDL3-3.4.22`). Started like this, the program takes the files from `extracted\`, the first ROM in `roms\` and saves to `dqm.sav`.
+Needs Rust, LLVM clang and, for the window, the SDL3 VC development package (`SDL3_DIR`, or unpacked to `deps\sdl3\SDL3-3.4.22`). Started like this, the program takes the files from `extracted\`, the first ROM in `roms\` and saves to `dqm.sav`. The menu bar holds the settings (kept in `settings.ini`), screenshots go to `screenshots\`.
 
 | DS | Keyboard | Gamepad |
 |---|---|---|
@@ -42,6 +42,8 @@ Needs Rust, LLVM clang and, for the window, the SDL3 VC development package (`SD
 | Start / Select | Enter / Backspace | Start / Back |
 | Touch screen | left mouse button | |
 
-P pauses, holding Tab fast-forwards, F11 switches fullscreen.
+These are the defaults; keys and buttons can be changed in `controls.ini` (read at the start).
+
+P pauses, holding Tab fast-forwards, M mutes, F2 changes the layout, F3 the window size, F9 swaps the screens, F11 switches fullscreen, F12 takes a screenshot, Ctrl+R resets.
 
 The ROM and everything made from it are never part of this repository. You need a dump of **your own** cartridge.
